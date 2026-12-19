@@ -324,6 +324,16 @@ export async function runAnalyzer(assignmentId: string): Promise<void> {
       return { result: data, summary: `'${tag}' etiketi karşılaştırıldı (${data.length} teslim).` };
     },
     save_analysis: (args) => {
+      // Şemada required olsa da model next_lesson alanlarını atlayabiliyor;
+      // eksikse hatayı tool sonucu olarak geri ver, model aynı turda tam çağırsın.
+      const nl = args.next_lesson as NextLessonCard | undefined;
+      const steps = (nl as any)?.steps;
+      const boardCode = (nl as any)?.boardExample?.code;
+      if (!nl || !boardCode || !Array.isArray(steps) || steps.length < 3) {
+        throw new Error(
+          "next_lesson eksik: boardExample (title, code, question) ve 3 adım zorunlu, save_analysis'i tam haliyle tekrar çağır",
+        );
+      }
       const analysis = saveAnalysis(assignmentId, {
         summary: String(args.summary ?? ""),
         clusters: Array.isArray(args.clusters) ? (args.clusters as ErrorCluster[]) : undefined,
