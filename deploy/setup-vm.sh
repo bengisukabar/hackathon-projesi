@@ -3,7 +3,7 @@
 set -euo pipefail
 
 apt-get update
-apt-get install -y nginx git curl ufw ca-certificates build-essential python3
+apt-get install -y nginx git curl ufw fail2ban ca-certificates build-essential python3
 
 # Docker
 curl -fsSL https://get.docker.com | sh
@@ -14,10 +14,13 @@ curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
 apt-get install -y nodejs
 npm i -g pm2
 
-# Firewall: sadece SSH + HTTP
+# Firewall: sadece SSH (22) + HTTP (80); başka port açılmaz
 ufw allow OpenSSH
 ufw allow 80/tcp
 ufw --force enable
+
+# fail2ban: SSH brute-force koruması (varsayılan sshd jail'i etkinleşir)
+systemctl enable --now fail2ban
 
 echo "Bitti. Sonraki adımlar:"
 echo "1) Yeniden SSH ile bağlan (docker grubu için)"
