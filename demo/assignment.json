@@ -1,0 +1,19 @@
+{
+  "title": "Özyinelemeli Fibonacci",
+  "description": "fib.py dosyasında fib(n) fonksiyonunu özyineleme (recursion) kullanarak yazın. fib(0)=0, fib(1)=1, fib(n)=fib(n-1)+fib(n-2). n negatifse veya tam sayı değilse ValueError fırlatın.",
+  "rubric": [
+    { "criterion": "Doğruluk", "max": 40, "description": "Gizli testleri geçme oranı ve doğru sonuçlar" },
+    { "criterion": "Özyineleme ve base case", "max": 25, "description": "Özyineleme kullanımı; fib(0) ve fib(1) base case'lerinin doğru tanımı" },
+    { "criterion": "Girdi doğrulama", "max": 15, "description": "Negatif ve tam sayı olmayan girdilerde ValueError" },
+    { "criterion": "Okunabilirlik", "max": 20, "description": "Anlamlı isimlendirme, sade yapı, açıklama/docstring" }
+  ],
+  "hidden_tests_file": "demo/hidden/test_hidden.py",
+  "_expected_test_results": {
+    "ayse": "5/5 — referans çözüm",
+    "mehmet": "2/5 — fib(1) base case eksik; fib(-1)'e düşüp kendi ValueError'ını fırlatıyor (missing_base_case)",
+    "zeynep": "2/5 — özyineleme yok (döngü), fib(0)=1 (off_by_one), girdi doğrulama yok",
+    "can": "4/5 — fib(0) base case eksik → RecursionError (missing_base_case), kötü isimlendirme (h, x, t)",
+    "elif": "4/5 — Can'ın koduyla aynı mantık, isimler değiştirilmiş (missing_base_case) → tutarlılık karşılaştırması için ideal çift",
+    "live (canlı demo)": "3/5 — mantık doğru ama girdi doğrulama yok (missing_input_validation)"
+  }
+}
