@@ -10,6 +10,15 @@ import * as mock from "./mock";
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "1";
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
+export class ApiAuthError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiAuthError";
+    this.status = status;
+  }
+}
+
 async function http<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -18,7 +27,11 @@ async function http<T>(url: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `İstek başarısız (${res.status})`);
+    const message = body.error ?? `İstek başarısız (${res.status})`;
+    if (res.status === 401 || res.status === 403) {
+      throw new ApiAuthError(res.status, message);
+    }
+    throw new Error(message);
   }
   return res.json() as Promise<T>;
 }
@@ -45,14 +58,26 @@ export const api = {
     if (res.status === 401) return null;
     if (!res.ok) {
       const b = await res.json().catch(() => ({}));
-      throw new Error(b.error ?? `İstek başarısız (${res.status})`);
+      const message = b.error ?? `İstek başarısız (${res.status})`;
+      if (res.status === 403) {
+        throw new ApiAuthError(403, message);
+      }
+      throw new Error(message);
     }
     return res.json() as Promise<SessionUser | null>;
   },
 
   /** Giriş yapan öğrencinin kendi teslimleri. */
   async mySubmissions(): Promise<Submission[]> {
-    if (USE_MOCK) return delay().then(() => mock.mockSubmissions);
+    if (USE_MOCK) {
+      return delay().then(() =>
+        mock.mockSessionUser.studentName
+          ? mock.mockSubmissions.filter(
+              (s) => s.studentName === mock.mockSessionUser.studentName
+            )
+          : mock.mockSubmissions
+      );
+    }
     return http("/api/me/submissions");
   },
 
