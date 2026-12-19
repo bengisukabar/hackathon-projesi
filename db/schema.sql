@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS users (
   display_name  TEXT NOT NULL,
   student_name  TEXT                    -- yalnızca öğrenci: submissions.student_name ile eşleşir
 );
+-- Bir öğrenci adı yalnızca bir kez kayıt olabilir (NULL'lar SQLite'ta farklı sayılır → hocalar etkilenmez).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_name ON users(student_name);
 
 CREATE TABLE IF NOT EXISTS assignments (
   id           TEXT PRIMARY KEY,

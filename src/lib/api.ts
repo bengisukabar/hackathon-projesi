@@ -3,7 +3,7 @@
 // Sunucuda bu değişken TANIMLANMAZ → her zaman gerçek API.
 import type {
   Assignment, Submission, ClassAnalysis, CoachFeedback, TraceEvent,
-  CreateSubmissionBody, ApproveBody, SessionUser, LoginBody,
+  CreateSubmissionBody, ApproveBody, SessionUser, LoginBody, RegisterBody,
 } from "./types";
 import * as mock from "./mock";
 
@@ -41,6 +41,22 @@ export const api = {
   async login(body: LoginBody): Promise<{ user: SessionUser }> {
     if (USE_MOCK) return delay().then(() => ({ user: mock.mockSessionUser }));
     return http("/api/auth/login", { method: "POST", body: JSON.stringify(body) });
+  },
+
+  /** Öğrenci kaydı. Başarılıysa sunucu oturum cookie'si kurar. */
+  async register(body: RegisterBody): Promise<{ user: SessionUser }> {
+    if (USE_MOCK) {
+      return delay().then(() => ({
+        user: {
+          id: `user_${Date.now()}`,
+          username: body.username,
+          role: "student",
+          displayName: body.displayName,
+          studentName: body.displayName.trim(),
+        },
+      }));
+    }
+    return http("/api/auth/register", { method: "POST", body: JSON.stringify(body) });
   },
 
   async logout(): Promise<{ ok: true }> {

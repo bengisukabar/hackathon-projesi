@@ -132,33 +132,15 @@ export default function LoginPage() {
         </button>
       </form>
 
-      {/* Jüri için hızlı giriş */}
-      <div className="mt-8 border-t border-stone-300 pt-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">
-          Jüri için hızlı giriş
-        </p>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void login("hoca", "hoca123")}
-            className="rounded-md border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Hoca olarak dene
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void login("can", "ogrenci123")}
-            className="rounded-md border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Öğrenci olarak dene — Can
-          </button>
-        </div>
-        <p className="mt-3 font-mono text-[11px] leading-relaxed text-stone-500">
-          hoca / hoca123 · can / ogrenci123
-        </p>
-      </div>
+      <p className="mt-5 text-center text-xs text-stone-600">
+        Hesabın yok mu?{" "}
+        <Link
+          href="/register"
+          className="font-semibold text-ink underline-offset-4 hover:underline"
+        >
+          Kayıt ol →
+        </Link>
+      </p>
 
       <div className="mt-8 text-center">
         <Link

@@ -167,6 +167,12 @@ Seed tekrar çalıştırılabilir; `npm run seed -- --reset` DB'yi temizleyip ba
 
 > Bunlar yalnızca demo parolalarıdır; üretimde değiştirilmelidir.
 
+**Kayıt (`/register`):** Yalnızca **öğrenci** hesabı oluşturulabilir — rol her zaman sunucuda `student` atanır, istekteki rol yok sayılır. Kurallar:
+- **Ad Soyad** (2–60 karakter) `student_name` olarak kaydedilir ve hocanın teslimlerde kullandığı adla **birebir** aynı olmalıdır; aynı ad zaten kayıtlıysa `409 "Bu öğrenci adı zaten kayıtlı."`
+- **Kullanıcı adı** 3–30 karakter, yalnızca harf/rakam/`.`/`_`; alınmışsa `409`.
+- **Şifre** en az 6 karakter (bcrypt ile hash'lenir).
+- IP başına dakikada 5 kayıt; tüm hatalar Türkçe `{ error }`. Başarılı kayıt doğrudan oturum açar (`/student`).
+
 ---
 
 ## Kullanılan Açık Kaynak Kütüphaneler

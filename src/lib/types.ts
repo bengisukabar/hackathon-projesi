@@ -17,6 +17,13 @@ export interface LoginBody {
   password: string;
 }
 
+// Kayıt yalnızca öğrenciler içindir; rol her zaman sunucuda "student" atanır.
+export interface RegisterBody {
+  username: string;
+  password: string;
+  displayName: string; // Ad Soyad; student_name olarak kullanılır (teslim adıyla birebir)
+}
+
 // ---------- Ödev ----------
 export interface RubricItem {
   criterion: string;
