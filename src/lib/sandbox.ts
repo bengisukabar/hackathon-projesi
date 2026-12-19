@@ -2,7 +2,7 @@
 // Docker yalnızca sunucuda (Linux VM) vardır; lokalde yoksa anlamlı hata döner.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestResult, FailedTest } from "./types";
@@ -75,6 +75,7 @@ export interface RunTestsOptions {
  */
 export async function runTests(opts: RunTestsOptions): Promise<TestResult> {
   const testsDir = mkdtempSync(join(tmpdir(), "ders-tests-"));
+  chmodSync(testsDir, 0o755); // mkdtempSync 700 verir; container'daki runner (uid 1001) /tests'i okuyamaz.
   writeFileSync(join(testsDir, "test_hidden.py"), opts.hiddenTests, "utf8");
 
   const innerCmd =
@@ -120,7 +121,9 @@ export async function runTests(opts: RunTestsOptions): Promise<TestResult> {
     if (/No such image|Unable to find image|pull access/i.test(msg)) {
       throw new Error(`'${IMAGE}' Docker imajı yok. 'docker build -t ${IMAGE} ./sandbox' çalıştırın.`);
     }
-    throw new Error(`Sandbox çalıştırılamadı: ${msg.slice(0, 200)}`);
+    const stderr = typeof err?.stderr === "string" ? err.stderr.trim() : "";
+    const detail = stderr ? `${msg} | stderr: ${stderr}` : msg;
+    throw new Error(`Sandbox çalıştırılamadı: ${detail.slice(0, 400)}`);
   } finally {
     rmSync(testsDir, { recursive: true, force: true });
   }
