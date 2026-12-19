@@ -10,6 +10,7 @@ import type { TestResult, FailedTest } from "./types";
 const execFileAsync = promisify(execFile);
 
 const IMAGE = process.env.SANDBOX_IMAGE || "grader-python";
+const SANDBOX_UID = process.env.SANDBOX_UID || "1001";
 const TIMEOUT_MS = Number(process.env.SANDBOX_TIMEOUT_MS || 30_000);
 const INNER_TIMEOUT_S = 25; // container içindeki `timeout`
 const MAX_RAW_OUTPUT = 4000;
@@ -78,7 +79,7 @@ export async function runTests(opts: RunTestsOptions): Promise<TestResult> {
 
   const innerCmd =
     "cp -r /src/. /work/ 2>/dev/null; cp /tests/test_hidden.py /work/ && cd /work && " +
-    `timeout ${INNER_TIMEOUT_S} python -m pytest -q --tb=short test_hidden.py`;
+    `timeout ${INNER_TIMEOUT_S} python -m pytest -q --tb=short -p no:cacheprovider test_hidden.py`;
 
   const args = [
     "run", "--rm",
@@ -87,8 +88,10 @@ export async function runTests(opts: RunTestsOptions): Promise<TestResult> {
     "--cpus", "1",
     "--pids-limit", "64",
     "--read-only",
-    "--tmpfs", "/work:rw,exec,size=64m",
-    "--tmpfs", "/tmp:rw,size=32m",
+    "--tmpfs", `/work:rw,exec,size=64m,uid=${SANDBOX_UID},gid=${SANDBOX_UID},mode=0755`,
+    "--tmpfs", "/tmp:rw,size=32m,mode=1777",
+    "-e", "HOME=/tmp",
+    "-e", "PYTHONDONTWRITEBYTECODE=1",
     "-v", `${opts.codeDir}:/src:ro`,
     "-v", `${testsDir}:/tests:ro`,
     IMAGE,
