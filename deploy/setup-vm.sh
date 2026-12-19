@@ -9,8 +9,8 @@ apt-get install -y nginx git curl ufw ca-certificates build-essential python3
 curl -fsSL https://get.docker.com | sh
 usermod -aG docker "${SUDO_USER:-$USER}"
 
-# Node 20 + pm2
-curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+# Node 24 + pm2
+curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
 apt-get install -y nodejs
 npm i -g pm2
 
