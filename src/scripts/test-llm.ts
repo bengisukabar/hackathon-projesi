@@ -1,6 +1,6 @@
-// Z.ai GLM tool-calling duman testi.
-// Çalıştır: npm run test:llm   (.env içinde LLM_API_KEY dolu olmalı)
-// Basit bir get_weather tool'u tanımlar, GLM'in bunu çağırmasını bekler,
+// Anthropic Claude tool-calling duman testi.
+// Çalıştır: npm run test:llm   (.env içinde ANTHROPIC_API_KEY dolu olmalı)
+// Basit bir get_weather tool'u tanımlar, modelin bunu çağırmasını bekler,
 // sahte bir sonuç geri besler ve modelin final cevabını yazdırır.
 import { llm } from "@/lib/llm";
 import type { LlmMessage, LlmToolDef } from "@/lib/llm";
@@ -23,8 +23,8 @@ const tools: LlmToolDef[] = [
 ];
 
 async function main() {
+  console.log(`[test:llm] Sağlayıcı: Anthropic Claude`);
   console.log(`[test:llm] Model: ${llm.model}`);
-  console.log(`[test:llm] Base URL: ${process.env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4"}`);
 
   const system =
     "Sen yardımcı bir asistansın. Hava durumu sorulursa get_weather tool'unu kullan.";

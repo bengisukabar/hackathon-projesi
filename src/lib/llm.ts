@@ -1,16 +1,19 @@
 // Sağlayıcı-bağımsız LLM adapter (tool-calling).
-// Sağlayıcı: Z.ai GLM — OpenAI uyumlu /chat/completions API.
-//   LLM_API_KEY   (zorunlu, .env)
-//   LLM_BASE_URL  (varsayılan: https://api.z.ai/api/paas/v4)
-//   LLM_MODEL     (varsayılan: glm-4.6)
+// Sağlayıcı: Anthropic Claude — resmi @anthropic-ai/sdk, Messages API.
+//   ANTHROPIC_API_KEY  (zorunlu, .env)
+//   LLM_MODEL          (varsayılan: claude-haiku-5-5)
+// Dışa açılan arayüz — chat({system, messages, tools}) → {text, toolCalls, raw} —
+// provider-bağımsızdır; runner ve agent'lar OpenAI-benzeri nötr mesaj formatını
+// kullanmaya devam eder, Anthropic'e özgü tool_use/tool_result dönüşümü burada yapılır.
 // Not: Sunucuda Next.js .env'i otomatik yükler; `npm run seed` (tsx) için
 // aşağıdaki loadEnvFile() .env'i elle okur.
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import Anthropic from "@anthropic-ai/sdk";
 
 // ---------- .env yükleyici (yalnızca değişken tanımsızsa) ----------
 export function loadEnvFile(): void {
-  if (process.env.LLM_API_KEY) return; // Next.js zaten yüklediyse dokunma
+  if (process.env.ANTHROPIC_API_KEY) return; // Next.js zaten yüklediyse dokunma
   const path = join(process.cwd(), ".env");
   if (!existsSync(path)) return;
   for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
@@ -31,12 +34,11 @@ export function loadEnvFile(): void {
 }
 loadEnvFile();
 
-const BASE_URL = process.env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4";
-const MODEL = process.env.LLM_MODEL || "glm-4.6";
-const REQUEST_TIMEOUT_MS = 90_000;
-const MAX_ATTEMPTS = 3; // 429/5xx/ağ hatalarında toplam deneme
+const MODEL = process.env.LLM_MODEL || "claude-haiku-5-5";
+const MAX_TOKENS = 1024; // bütçe koruması: yanıt başına üst sınır
+const MAX_RETRIES = 2; // 429/529/5xx'te en fazla 2 yeniden deneme (SDK üstel backoff)
 
-// ---------- Mesaj / tool tipleri (OpenAI wire formatı) ----------
+// ---------- Mesaj / tool tipleri (nötr, OpenAI-benzeri wire formatı) ----------
 export interface LlmToolCall {
   id: string;
   type: "function";
@@ -76,7 +78,7 @@ export interface ChatParams {
   system: string;
   messages: LlmMessage[];
   tools?: LlmToolDef[];
-  temperature?: number;
+  temperature?: number; // arayüz uyumluluğu için korunur; Anthropic'e gönderilmez
 }
 
 function safeParseArgs(text: string): Record<string, unknown> {
@@ -89,71 +91,108 @@ function safeParseArgs(text: string): Record<string, unknown> {
   }
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const backoffMs = (attempt: number) => 500 * 2 ** (attempt - 1); // 500, 1000, 2000…
-
 // HTTP durumuna göre anlaşılır Türkçe mesaj.
 function friendlyMessage(status?: number): string {
   if (status === 429) {
-    return "AI servisine ulaşılamadı: bakiye veya hız limiti sorunu (429). Lütfen Z.ai bakiyenizi/limitinizi kontrol edin.";
+    return "AI servisine ulaşılamadı: bakiye veya hız limiti sorunu (429). Lütfen Anthropic bakiyenizi/limitinizi kontrol edin.";
+  }
+  if (status === 529) {
+    return "AI servisi geçici olarak aşırı yüklü (529). Lütfen biraz sonra tekrar deneyin.";
   }
   if (status != null && status >= 500) {
     return `AI servisine ulaşılamadı: sağlayıcı geçici hatası (${status}).`;
   }
   if (status === 401 || status === 403) {
-    return `AI isteği reddedildi: kimlik doğrulama hatası (${status}). LLM_API_KEY'i kontrol edin.`;
+    return `AI isteği reddedildi: kimlik doğrulama hatası (${status}). ANTHROPIC_API_KEY'i kontrol edin.`;
+  }
+  if (status === 404) {
+    return `AI isteği başarısız (404): model bulunamadı. LLM_MODEL (${MODEL}) geçerli bir Claude model kimliği mi?`;
   }
   if (status != null) return `AI isteği başarısız (${status}).`;
   return "AI servisine ulaşılamadı: ağ hatası veya zaman aşımı.";
 }
 
-// 429/5xx ve ağ/zaman aşımı hatalarında üstel geri çekilmeyle MAX_ATTEMPTS kez dener.
-async function requestChat(body: unknown): Promise<any> {
-  const apiKey = process.env.LLM_API_KEY;
-  if (!apiKey) {
-    throw new Error("LLM_API_KEY tanımlı değil (.env dosyasına ekleyin).");
-  }
+// ---------- Nötr format → Anthropic dönüşümleri ----------
 
-  let lastStatus: number | undefined;
-  let lastDetail = "";
+function toAnthropicTools(tools?: LlmToolDef[]): Anthropic.Tool[] | undefined {
+  if (!tools || tools.length === 0) return undefined;
+  return tools.map((t) => ({
+    name: t.function.name,
+    description: t.function.description,
+    input_schema: t.function.parameters as Anthropic.Tool.InputSchema,
+  }));
+}
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-    let res: Response;
-    try {
-      res = await fetch(`${BASE_URL}/chat/completions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-    } catch (err) {
-      // Ağ hatası / zaman aşımı → yeniden denenebilir.
-      clearTimeout(timer);
-      lastStatus = undefined;
-      lastDetail = err instanceof Error ? err.message : String(err);
-      if (attempt < MAX_ATTEMPTS) {
-        await sleep(backoffMs(attempt));
-        continue;
-      }
-      break;
+/**
+ * Nötr LlmMessage dizisini Anthropic Messages formatına çevirir.
+ * - `assistant` mesajı: varsa text bloğu + her tool_call için `tool_use` bloğu.
+ * - Art arda gelen `tool` mesajları tek bir `user` mesajında `tool_result` bloklarına toplanır
+ *   (Anthropic, tool sonuçlarını izleyen tek user turunda bekler).
+ */
+function toAnthropicMessages(messages: LlmMessage[]): Anthropic.MessageParam[] {
+  const out: Anthropic.MessageParam[] = [];
+  let pendingToolResults: Anthropic.ToolResultBlockParam[] = [];
+
+  const flushToolResults = () => {
+    if (pendingToolResults.length > 0) {
+      out.push({ role: "user", content: pendingToolResults });
+      pendingToolResults = [];
     }
-    clearTimeout(timer);
+  };
 
-    if (res.ok) return res.json();
-
-    lastStatus = res.status;
-    lastDetail = (await res.text().catch(() => "")).slice(0, 300);
-    const retriable = res.status === 429 || res.status >= 500;
-    if (retriable && attempt < MAX_ATTEMPTS) {
-      await sleep(backoffMs(attempt));
+  for (const m of messages) {
+    if (m.role === "tool") {
+      pendingToolResults.push({
+        type: "tool_result",
+        tool_use_id: m.tool_call_id ?? "",
+        content: m.content ?? "",
+      });
       continue;
     }
-    break; // kalıcı hata veya deneme bitti
+
+    flushToolResults();
+
+    if (m.role === "system") {
+      // Sistem istemi üst düzey parametreyle geçilir; mesaj dizisinde beklenmez.
+      continue;
+    }
+
+    if (m.role === "user") {
+      out.push({ role: "user", content: m.content ?? "" });
+      continue;
+    }
+
+    // assistant
+    const blocks: Anthropic.ContentBlockParam[] = [];
+    if (m.content && m.content.trim()) {
+      blocks.push({ type: "text", text: m.content });
+    }
+    for (const tc of m.tool_calls ?? []) {
+      blocks.push({
+        type: "tool_use",
+        id: tc.id,
+        name: tc.function.name,
+        input: safeParseArgs(tc.function.arguments),
+      });
+    }
+    if (blocks.length === 0) blocks.push({ type: "text", text: "(devam)" });
+    out.push({ role: "assistant", content: blocks });
   }
 
-  throw new Error(friendlyMessage(lastStatus) + (lastDetail ? ` Ayrıntı: ${lastDetail}` : ""));
+  flushToolResults();
+  return out;
+}
+
+// Tek istemci; SDK 429/529/5xx'i üstel backoff ile MAX_RETRIES kez yeniden dener.
+let clientSingleton: Anthropic | null = null;
+function getClient(): Anthropic {
+  if (clientSingleton) return clientSingleton;
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new Error("ANTHROPIC_API_KEY tanımlı değil (.env dosyasına ekleyin).");
+  }
+  clientSingleton = new Anthropic({ apiKey, maxRetries: MAX_RETRIES });
+  return clientSingleton;
 }
 
 export const llm = {
@@ -161,38 +200,49 @@ export const llm = {
 
   /** Tek turlu sohbet çağrısı. Tool-calling destekler. */
   async chat(params: ChatParams): Promise<LlmResult> {
-    const messages: LlmMessage[] = [
-      { role: "system", content: params.system },
-      ...params.messages,
-    ];
-    const body: Record<string, unknown> = {
-      model: MODEL,
-      messages,
-      temperature: params.temperature ?? 0.2,
-    };
-    if (params.tools && params.tools.length > 0) {
-      body.tools = params.tools;
-      body.tool_choice = "auto";
+    const client = getClient();
+
+    let response: Anthropic.Message;
+    try {
+      response = await client.messages.create({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        system: params.system,
+        messages: toAnthropicMessages(params.messages),
+        ...(toAnthropicTools(params.tools)
+          ? { tools: toAnthropicTools(params.tools) }
+          : {}),
+      });
+    } catch (err) {
+      const status = err instanceof Anthropic.APIError ? err.status : undefined;
+      const detail = err instanceof Error ? err.message : String(err);
+      throw new Error(`${friendlyMessage(status)} Ayrıntı: ${detail}`.slice(0, 500));
     }
 
-    const data: any = await requestChat(body);
+    // Anthropic içerik bloklarını nötr formata çevir.
+    let text = "";
+    const toolCalls: ParsedToolCall[] = [];
+    const rawToolCalls: LlmToolCall[] = [];
 
-    const message = data?.choices?.[0]?.message ?? {};
-    const rawToolCalls: LlmToolCall[] = Array.isArray(message.tool_calls)
-      ? message.tool_calls
-      : [];
-    const toolCalls: ParsedToolCall[] = rawToolCalls
-      .filter((tc) => tc?.function?.name)
-      .map((tc) => ({
-        id: tc.id,
-        name: tc.function.name,
-        args: safeParseArgs(tc.function.arguments),
-      }));
+    for (const block of response.content) {
+      if (block.type === "text") {
+        text += block.text;
+      } else if (block.type === "tool_use") {
+        const args = (block.input ?? {}) as Record<string, unknown>;
+        toolCalls.push({ id: block.id, name: block.name, args });
+        rawToolCalls.push({
+          id: block.id,
+          type: "function",
+          function: { name: block.name, arguments: JSON.stringify(args) },
+        });
+      }
+    }
 
+    // raw.tool_calls, runner'ın asistan mesajını geçmişe eklemesi için OpenAI şeklinde tutulur.
     return {
-      text: typeof message.content === "string" ? message.content : "",
+      text,
       toolCalls,
-      raw: message,
+      raw: { tool_calls: rawToolCalls.length > 0 ? rawToolCalls : undefined },
     };
   },
 };

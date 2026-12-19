@@ -4,7 +4,7 @@
 // - 'finish' tool'u (hatasız) çağrıldıysa veya tool çağrısı yoksa → 'final' trace'i → çık.
 // - Handler hata fırlatırsa, hata mesajı tool sonucu olarak LLM'e geri verilir (agent düzeltebilir).
 // - Tool sonucu LLM'e verilmeden önce 6KB ile kırpılır.
-// - maxSteps aşılırsa 'error' trace'i yazılıp hata fırlatılır.
+// - maxSteps (agent başına varsayılan 12) aşılırsa 'error' trace'i yazılıp hata fırlatılır.
 import { db, toJson, rowToTrace } from "@/lib/db";
 import { llm } from "@/lib/llm";
 import type { LlmMessage, LlmToolDef } from "@/lib/llm";
@@ -82,7 +82,7 @@ function trim(text: string, maxBytes = MAX_TOOL_RESULT_BYTES): string {
  */
 export async function runAgent(opts: RunAgentOptions): Promise<unknown> {
   const { agentName, assignmentId, submissionId, system, tools, handlers } = opts;
-  const maxSteps = opts.maxSteps ?? 20;
+  const maxSteps = opts.maxSteps ?? 12;
   const base = { submissionId, assignmentId, agentName };
 
   const messages: LlmMessage[] = [{ role: "user", content: opts.userMessage }];

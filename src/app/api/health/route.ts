@@ -52,7 +52,7 @@ export async function GET() {
     }
   }
 
-  const llmConfigured = Boolean(process.env.LLM_API_KEY);
+  const llmConfigured = Boolean(process.env.ANTHROPIC_API_KEY);
 
   const ready = dbOk && dockerOk && imageOk && llmConfigured;
 
@@ -65,7 +65,7 @@ export async function GET() {
     sandboxImage: { name: image, present: imageOk },
     llm: {
       configured: llmConfigured, // anahtarın kendisi DÖNDÜRÜLMEZ
-      baseUrl: process.env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4",
+      provider: "anthropic",
       model: llm.model,
     },
   });

@@ -220,11 +220,11 @@ export function ScoreReviewRow({
           {isFailed && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs leading-relaxed text-rose-800 sm:text-sm">
               <div className="font-bold text-rose-900">
-                Değerlendirme Hatası (status: failed)
+                Değerlendirme hatası
               </div>
               <p className="mt-1">
                 Grader Agent bu teslimi işlerken bir hata ile karşılaştı. Adım adım hata kaydını yukarıdaki{" "}
-                <strong>Canlı Agent İzleri</strong> panelinden inceleyebilir veya <strong>Tekrar dene</strong> butonuyla pipeline&apos;ı yeniden tetikleyebilirsiniz.
+                <strong>Canlı Agent İzleri</strong> panelinden inceleyebilir veya <strong>Tekrar dene</strong> butonuyla değerlendirmeyi yeniden başlatabilirsiniz.
               </p>
             </div>
           )}

@@ -18,13 +18,13 @@ flowchart TD
   API --> PIPE["Pipeline<br/>src/agents/pipeline.ts"]
 
   PIPE -->|"submission → kuyruk"| GR["Grader<br/>grader.ts"]
-  PIPE -->|"grader sonrası (debounce 2s)"| AN["Analyzer<br/>analyzer.ts"]
+  PIPE -->|"grader sonrası (debounce 5s)"| AN["Analyzer<br/>analyzer.ts"]
   PIPE -->|"approve sonrası"| CO["Coach<br/>coach.ts"]
 
   GR --> RUN["Ortak agent loop<br/>runner.ts"]
   AN --> RUN
   CO --> RUN
-  RUN -->|"tool-calling (3 deneme, backoff)"| LLM["Z.ai GLM<br/>llm.ts"]
+  RUN -->|"tool-calling (2 yeniden deneme, backoff)"| LLM["Anthropic Claude<br/>llm.ts"]
 
   GR -->|"fetch_code / run_tests"| GIT["Güvenli git clone<br/>git.ts"]
   GR --> DOCKER["Docker sandbox<br/>sandbox.ts (ağ kapalı)"]
@@ -40,7 +40,7 @@ flowchart TD
 
 ## Üç Agent ve Tool'ları
 
-Ortak döngü (`src/agents/runner.ts`): LLM yanıtı → metin varsa `thought` izi · her tool çağrısı → `tool_call` → handler → `tool_result` · `finish` veya tool yoksa → `final`. Tool sonucu LLM'e verilmeden 6KB'a kırpılır; handler hatası LLM'e geri beslenir (agent düzeltebilir); `maxSteps` (20) aşılırsa `error`.
+Ortak döngü (`src/agents/runner.ts`): LLM yanıtı → metin varsa `thought` izi · her tool çağrısı → `tool_call` → handler → `tool_result` · `finish` veya tool yoksa → `final`. Tool sonucu LLM'e verilmeden 6KB'a kırpılır; handler hatası LLM'e geri beslenir (agent düzeltebilir); `maxSteps` (agent başına 12) aşılırsa `error`.
 
 ### Grader (`grader.ts`) — teslim başına
 | Tool | İşlev |
@@ -106,7 +106,7 @@ Sözleşmenin tek doğru kaynağı `src/lib/types.ts`'tir. UI veriye yalnızca `
 - **Rate limit:** IP başına dakikada 10 teslim (in-memory, kayan pencere).
 - **Path traversal koruması:** `read_file` ve kanıt doğrulaması çalışma klasörüne hapsedilmiştir.
 - **SQL:** Tüm sorgular parametreli (better-sqlite3 prepared statements).
-- **LLM dayanıklılığı:** 429/5xx/ağ hatalarında üstel geri çekilmeyle 3 deneme; kalıcı hatada trace'e anlaşılır Türkçe mesaj.
+- **LLM dayanıklılığı:** 429/529/5xx hatalarında SDK'nın üstel geri çekilmesiyle en fazla 2 yeniden deneme; `max_tokens` 1024 ile yanıt başına bütçe sınırı; kalıcı hatada trace'e anlaşılır Türkçe mesaj.
 
 ### Sunucu önlemleri
 - **UFW firewall:** Yalnızca 22 (SSH) ve 80 (HTTP) portları açık; diğer tüm gelen trafik kapalı (`deploy/setup-vm.sh`).
@@ -125,7 +125,7 @@ Sözleşmenin tek doğru kaynağı `src/lib/types.ts`'tir. UI veriye yalnızca `
 ### Geliştirme (local)
 ```bash
 npm install
-cp .env.example .env        # LLM_API_KEY değerini doldurun (Z.ai GLM)
+cp .env.example .env        # ANTHROPIC_API_KEY değerini doldurun (Anthropic Claude)
 npm run test:llm            # LLM bağlantısını doğrula (tool-calling)
 npm run dev                 # http://localhost:3000
 ```
@@ -135,7 +135,7 @@ UI geliştirmesi için `.env.local` içine `NEXT_PUBLIC_USE_MOCK=1` yazılabilir
 ```bash
 sudo bash deploy/setup-vm.sh                   # Node 24, Docker, nginx, pm2, ufw
 docker build -t grader-python ./sandbox        # sandbox imajı
-cp .env.example .env && nano .env              # LLM_API_KEY
+cp .env.example .env && nano .env              # ANTHROPIC_API_KEY
 npm ci && npm run build
 npm run seed                                   # demo ödev + 5 öğrenci (gerçek pipeline)
 pm2 start npm --name app -- start && pm2 save
@@ -157,7 +157,7 @@ Seed tekrar çalıştırılabilir; `npm run seed -- --reset` DB'yi temizleyip ba
 | **Docker** | İzole, ağsız kod çalıştırma ortamı |
 | **pm2** + **nginx** | Sunucuda süreç yönetimi ve ters proxy |
 
-LLM sağlayıcısı: **Z.ai GLM** (OpenAI uyumlu API), `src/lib/llm.ts` içinde sağlayıcı-bağımsız adapter.
+LLM sağlayıcısı: **Anthropic Claude** (resmi `@anthropic-ai/sdk`, Messages API), `src/lib/llm.ts` içinde sağlayıcı-bağımsız adapter.
 
 ---
 

@@ -1,6 +1,6 @@
 // Orkestrasyon: submission → Grader → (debounce) Analyzer ; approve → Coach.
 // - Aynı anda tek Grader (basit in-memory kuyruk).
-// - Analyzer art arda tetiklemeleri 2 sn debounce ile birleştirilir.
+// - Analyzer art arda tetiklemeleri 5 sn debounce ile birleştirilir.
 // - Hata: submission.status='failed' + agent_traces'e kind='error'.
 import { db } from "@/lib/db";
 import { writeTrace } from "./runner";
@@ -8,7 +8,7 @@ import { runGrader } from "./grader";
 import { runAnalyzer } from "./analyzer";
 import { runCoach } from "./coach";
 
-const ANALYZER_DEBOUNCE_MS = 2000;
+const ANALYZER_DEBOUNCE_MS = 5000;
 
 // Grader kuyruğu: zincirlenmiş promise ile aynı anda tek çalıştırma.
 let graderChain: Promise<void> = Promise.resolve();
@@ -49,7 +49,7 @@ async function processGrading(submissionId: string): Promise<void> {
   }
 }
 
-/** Analyzer'ı 2 sn debounce ile tetikler (art arda teslimleri birleştirir). */
+/** Analyzer'ı 5 sn debounce ile tetikler (art arda teslimleri birleştirir). */
 export function scheduleAnalyzer(assignmentId: string): void {
   const existing = analyzerTimers.get(assignmentId);
   if (existing) clearTimeout(existing);

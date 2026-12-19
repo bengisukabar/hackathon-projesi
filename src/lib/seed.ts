@@ -77,7 +77,11 @@ async function main() {
   }
 
   // ---------- Gerçek pipeline: sırayla Grader, sonra tek Analyzer ----------
-  for (const id of toGrade) {
+  // Bütçe/limit koruması: teslimler arasında 2 sn bekle (hız limiti nefesi).
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < toGrade.length; i++) {
+    const id = toGrade[i];
+    if (i > 0) await sleep(2000);
     console.log(`\n▶ Grader çalışıyor: ${id}`);
     await runGrader(id);
   }

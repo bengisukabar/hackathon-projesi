@@ -13,7 +13,7 @@ Hoca programlama ödevlerini değerlendirirken üç agent birlikte çalışır. 
 ## Stack
 - Next.js 14 (App Router) + TypeScript + Tailwind. UI ve API aynı uygulamada.
 - **SQLite** (`better-sqlite3`), dosya: `data/app.db` (.gitignore'da). Şema: `db/schema.sql`, açılışta çalıştırılır.
-- LLM: tool-calling destekli SDK, `src/lib/llm.ts` içinde provider-bağımsız adapter.
+- LLM: **Anthropic Claude** (resmi `@anthropic-ai/sdk`, Messages API), `src/lib/llm.ts` içinde provider-bağımsız adapter. Env: `ANTHROPIC_API_KEY` + `LLM_MODEL=claude-haiku-5-5`. Bütçe korumaları: `max_tokens` 1024, agent başına `maxSteps` 12, 429/529'da SDK ile en fazla 2 yeniden deneme.
 - Sandbox: Docker `grader-python` imajı (`sandbox/Dockerfile`), ağ kapalı. Uygulama VM'de pm2 ile host üzerinde çalışır.
 - **Giriş ekranı yok.** Üst menüde iki görünüm var: Hoca Paneli ve Öğrenci Paneli (jüri ön incelemede vakit kaybetmesin diye).
 
@@ -65,12 +65,12 @@ deploy/
 ## Pipeline (`agents/pipeline.ts`)
 - `POST /api/submissions` → kayıt oluştur (status=queued) → **hemen dön** → arka planda: Grader → (bitince) Analyzer.
 - `POST /api/submissions/:id/approve` → final_score ve approval_status kaydet → **hemen dön** → arka planda Coach.
-- Aynı anda tek Grader çalışsın (basit in-memory kuyruk). Analyzer'ı art arda tetiklemeleri birleştir (debounce 2 sn).
+- Aynı anda tek Grader çalışsın (basit in-memory kuyruk). Analyzer'ı art arda tetiklemeleri birleştir (debounce 5 sn).
 - Hata durumunda: submission.status='failed', agent_traces'e kind='error' yaz, UI bunu gösterir.
 
 ## Ortak agent loop (`agents/runner.ts`)
 ```
-runAgent({ agentName, assignmentId, submissionId, system, tools, handlers, userMessage, maxSteps = 20 })
+runAgent({ agentName, assignmentId, submissionId, system, tools, handlers, userMessage, maxSteps = 12 })
   loop:
     resp = llm.chat({ system, messages, tools })
     text varsa      → trace(kind='thought', summary=ilk 160 karakter)
