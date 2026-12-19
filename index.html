@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ders Asistanı — Jüri Sunumu | GDG on Campus Yaşar Hackathon</title>
+  <style>
+    :root {
+      --bg-stage: #11100e;
+      --paper: #f6f4ee;
+      --paper-subtle: #efece3;
+      --surface: #ffffff;
+      --border: #e3ded2;
+      --border-strong: #cfc8b8;
+      --ink: #191815;
+      --ink-muted: #5a564e;
+      --ink-soft: #7c766b;
+      --navy: #1d3c74;
+      --navy-soft: #eaf0fa;
+      --navy-border: #c5d6f2;
+      --grader: #2563eb;
+      --grader-bg: #eff6ff;
+      --grader-border: #bfdbfe;
+      --analyzer: #b45309;
+      --analyzer-bg: #fffbeb;
+      --analyzer-border: #fde68a;
+      --coach: #15803d;
+      --coach-bg: #f0fdf4;
+      --coach-border: #bbf7d0;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --dark-card: #151411;
+      --dark-border: #2c2a24;
+      --dark-text: #ece7dc;
+      --dark-muted: #a39d90;
+      --font-serif: 'Iowan Old Style', 'Georgia', 'Palatino Linotype', 'Times New Roman', serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'SF Mono', ui-monospace, 'Cascadia Mono', 'Menlo', 'Consolas', monospace;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 2px 10px rgba(25, 24, 21, 0.045);
+      --shadow-img: 0 10px 28px rgba(25, 24, 21, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-stage);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Stage & 16:9 responsive scaling wrapper */
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(29, 60, 116, 0.22), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(180, 83, 9, 0.12), transparent 45%),
+        var(--bg-stage);
+    }
+
+    .deck-frame {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      transform: scale(var(--deck-scale, 1));
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      background: var(--paper);
+    }
+
+    :fullscreen .deck-frame,
+    :-webkit-full-screen .deck-frame {
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    /* Slide container */
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 34px 52px 58px 52px;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(24px);
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+      z-index: 2;
+    }
+
+    .slide.prev {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+
+    /* Subtle grid texture for academic polish */
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(25, 24, 21, 0.045) 1px, transparent 1px);
+      background-size: 24px 24px;
+      pointer-events: none;
+      opacity: 0.45;
+    }
+
+    .slide > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Top header strip on slides */
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--navy);
+    }
+
+    .kicker-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--navy);
+    }
+
+    .slide-brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .slide-brand-mini strong {
+      font-family: var(--font-serif);
+      color: var(--ink);
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .slide-title {
+      font-family: var(--font-serif);
+      font-size: 36px;
+      line-height: 1.14;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+      margin-bottom: 18px;
+    }
+
+    .slide-subtitle {
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin-top: -10px;
+      margin-bottom: 18px;
+    }
+
+    /* Reusable Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-dark {
+      background: var(--dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      color: var(--dark-text);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .pill-mono {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .pill-navy {
+      background: var(--navy-soft);
+      border-color: var(--navy-border);
+      color: var(--navy);
+    }
+
+    .pill-grader {
+      background: var(--grader-bg);
+      border-color: var(--grader-border);
+      color: var(--grader);
+    }
+
+    .pill-analyzer {
+      background: var(--analyzer-bg);
+      border-color: var(--analyzer-border);
+      color: var(--analyzer);
+    }
+
+    .pill-coach {
+      background: var(--coach-bg);
+      border-color: var(--coach-border);
+      color: var(--coach);
+    }
+
+    .pill-danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Image slot with graceful fallback */
+    .img-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-img);
+      min-height: 120px;
+    }
+
+    .img-slot.dark-frame {
+      background: var(--dark-card);
+      border-color: #36332b;
+    }
+
+    .img-slot-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      background: var(--paper-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .img-slot.dark-frame .img-slot-bar {
+      background: #1f1d18;
+      border-bottom-color: #2f2c25;
+      color: var(--dark-muted);
+    }
+
+    .window-dots {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .window-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #d5cfc1;
+    }
+
+    .img-slot.dark-frame .window-dots span {
+      background: #423e35;
+    }
+
+    .img-slot-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .img-slot-body {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #f5f3ed;
+      min-height: 0;
+    }
+
+    .img-slot.dark-frame .img-slot-body {
+      background: #141310;
+    }
+
+    .img-slot-body img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+      cursor: zoom-in;
+      transition: transform 0.25s ease;
+    }
+
+    .img-slot-body img.fit-contain {
+      object-fit: contain;
+      object-position: center center;
+    }
+
+    .img-slot-body img.pos-top-mid { object-position: center 36%; }
+    .img-slot-body img.pos-mid { object-position: center 48%; }
+    .img-slot-body img.pos-lower { object-position: center 88%; }
+
+    .img-slot-body img:hover {
+      transform: scale(1.015);
+    }
+
+    .img-slot.is-missing .img-slot-body img {
+      display: none;
+    }
+
+    .img-placeholder {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      padding: 20px;
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        #f7f5ef,
+        #f7f5ef 10px,
+        #f0ece2 10px,
+        #f0ece2 20px
+      );
+      color: var(--ink-muted);
+    }
+
+    .img-slot.dark-frame .img-placeholder {
+      background: repeating-linear-gradient(
+        -45deg,
+        #191814,
+        #191814 10px,
+        #201e19 10px,
+        #201e19 20px
+      );
+      color: var(--dark-muted);
+    }
+
+    .img-slot.is-missing .img-placeholder {
+      display: flex;
+    }
+
+    .img-placeholder-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1.5px dashed currentColor;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      opacity: 0.8;
+    }
+
+    .img-placeholder-text {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .img-placeholder-file {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(29, 60, 116, 0.09);
+      color: var(--navy);
+    }
+
+    .img-slot.dark-frame .img-placeholder-file {
+      background: rgba(255, 255, 255, 0.09);
+      color: #f3efe6;
+    }
+
+    .zoom-badge {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      background: rgba(21, 20, 17, 0.78);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .img-slot:not(.is-missing):hover .zoom-badge {
+      opacity: 1;
+    }
+
+    /* ============================================================
+       SLIDE 1: COVER
+       ============================================================ */
+    .cover-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 34px;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .cover-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 0 4px 0;
+    }
+
+    .event-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      align-self: flex-start;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 14px rgba(29, 60, 116, 0.25);
+    }
+
+    .gdg-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .gdg-dots i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .cover-hero {
+      margin: 18px 0 14px 0;
+    }
+
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: 62px;
+      line-height: 1.03;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .cover-lead {
+      font-size: 21px;
+      line-height: 1.38;
+      color: var(--ink-muted);
+      font-weight: 500;
+      max-width: 560px;
+    }
+
+    .cover-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .team-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .team-box-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-soft);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .team-member {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .team-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--navy-soft);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid var(--navy-border);
+    }
+
+    .team-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .team-role {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .cover-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .cover-right .img-slot {
+      flex: 1;
+    }
+
+    .route-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .route-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .route-chip code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .route-chip span {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    /* ============================================================
+       SLIDE 2: PROBLEM
+       ============================================================ */
+    .problem-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      min-height: 0;
+    }
+
+    .problem-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--danger);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+    }
+
+    .problem-card.amber {
+      border-top-color: var(--analyzer);
+    }
+
+    .problem-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--danger);
+      margin-bottom: 8px;
+    }
+
+    .problem-card.amber .problem-num {
+      color: var(--analyzer);
+    }
+
+    .problem-card h3 {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      line-height: 1.2;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bullet-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 16px;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+
+    .bullet-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .problem-card.amber .bullet-mark {
+      background: var(--analyzer-bg);
+      color: var(--analyzer);
+      border-color: var(--analyzer-border);
+    }
+
+    .problem-foot {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .callout-bar {
+      margin-top: 18px;
+      background: var(--dark-card);
+      color: var(--dark-text);
+      border-radius: var(--radius-md);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .callout-bar strong {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .callout-bar span {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #93c5fd;
+      white-space: nowrap;
+      padding: 5px 11px;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      border-radius: 999px;
+    }
+
+    /* ============================================================
+       SLIDE 3: 3 AGENT ECOSYSTEM DIAGRAM
+       ============================================================ */
+    .eco-diagram {
+      display: grid;
+      grid-template-columns: 1fr 28px 1fr 28px 0.82fr 28px 1fr;
+      align-items: stretch;
+      gap: 0;
+      margin-bottom: 18px;
+    }
+
+    .agent-node {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 16px 15px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+    }
+
+    .agent-node.grader { border-top: 4px solid var(--grader); }
+    .agent-node.analyzer { border-top: 4px solid var(--analyzer); }
+    .agent-node.hitl {
+      border: 1.5px dashed var(--navy);
+      background: var(--navy-soft);
+      border-top: 4px solid var(--navy);
+    }
+    .agent-node.coach { border-top: 4px solid var(--coach); }
+
+    .node-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .node-step {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .agent-node.grader .node-step { color: var(--grader); }
+    .agent-node.analyzer .node-step { color: var(--analyzer); }
+    .agent-node.hitl .node-step { color: var(--navy); }
+    .agent-node.coach .node-step { color: var(--coach); }
+
+    .agent-node h3 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      line-height: 1.18;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    .agent-node p {
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: var(--ink-muted);
+    }
+
+    .node-out {
+      margin-top: 12px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .agent-node.hitl .node-out {
+      border-top-color: var(--navy-border);
+      color: var(--navy);
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-soft);
+    }
+
+    .eco-bottom {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 0.72fr 1.28fr;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    .eco-summary-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mini-stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mini-stat {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--paper-subtle);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .mini-stat strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .mini-stat span {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    /* ============================================================
+       SLIDE 4: ARCHITECTURE, SANDBOX & FAULT TOLERANCE
+       ============================================================ */
+    .arch-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+      min-height: 0;
+    }
+
+    .arch-left {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .stack-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-soft);
+    }
+
+    .sandbox-box {
+      background: var(--dark-card);
+      color: var(--dark-text);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      border: 1px solid var(--dark-border);
+    }
+
+    .sandbox-box h4 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      color: #ffffff;
+      margin: 4px 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sandbox-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .sandbox-box p {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #d3cec2;
+    }
+
+    .fault-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .fault-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .fault-item {
+      display: grid;
+      grid-template-columns: 116px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: var(--paper-subtle);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .fault-role {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .fault-item code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    .quote-inline {
+      font-style: italic;
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .arch-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .arch-right .img-slot {
+      flex: 1;
+    }
+
+    /* ============================================================
+       SLIDE 5: LIVE DEMO CHECKLIST
+       ============================================================ */
+    .slide-demo .slide-title {
+      margin-bottom: 12px;
+    }
+
+    .demo-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    .checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      justify-content: space-between;
+      min-height: 0;
+    }
+
+    .demo-start-note {
+      background: var(--dark-card);
+      color: var(--dark-text);
+      border: 1px solid var(--dark-border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .demo-start-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+
+    .demo-start-url {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    .demo-start-kbd {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: rgba(253, 230, 138, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(253, 230, 138, 0.45);
+      white-space: nowrap;
+    }
+
+    .demo-start-status {
+      font-size: 11.5px;
+      color: #d6d0c4;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .check-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 6px 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+
+    .check-step.extra-step {
+      background: #f4f7fc;
+      border-color: var(--navy-border);
+      border-left: 3.5px solid var(--navy);
+    }
+
+    .check-step.extra-step.done {
+      background: var(--coach-bg);
+      border-color: var(--coach-border);
+      border-left-color: var(--coach);
+    }
+
+    .check-code {
+      margin-top: 4px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: var(--dark-card);
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .check-step:hover {
+      border-color: var(--navy);
+      transform: translateX(3px);
+    }
+
+    .check-step.done {
+      background: var(--coach-bg);
+      border-color: var(--coach-border);
+    }
+
+    .check-box {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--navy);
+      color: var(--navy);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 0.2s;
+    }
+
+    .check-step.done .check-box {
+      background: var(--coach);
+      border-color: var(--coach);
+      color: #ffffff;
+    }
+
+    .check-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .check-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 1px;
+    }
+
+    .check-title {
+      font-size: 12.8px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .check-route {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--navy-soft);
+      color: var(--navy);
+      flex-shrink: 0;
+    }
+
+    .check-desc {
+      font-size: 11.4px;
+      line-height: 1.3;
+      color: var(--ink-muted);
+    }
+
+    .check-desc code {
+      font-family: var(--font-mono);
+      font-size: 10.8px;
+      background: var(--paper-subtle);
+      border: 1px solid var(--border);
+      padding: 0 4px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    .check-note-accent {
+      display: inline-block;
+      margin-top: 2px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .demo-screens {
+      display: grid;
+      grid-template-rows: 1.04fr 0.96fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .demo-screens-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    /* ============================================================
+       SLIDE 6: HITL & TRANSPARENCY (TracePanel)
+       ============================================================ */
+    .trust-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 0.96fr 1.04fr;
+      gap: 24px;
+      min-height: 0;
+    }
+
+    .trust-left {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      justify-content: space-between;
+    }
+
+    .pillar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .pillar-card.trace { border-left-color: var(--grader); }
+    .pillar-card.diff { border-left-color: var(--coach); }
+
+    .pillar-card h3 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      margin-bottom: 6px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pillar-card p {
+      font-size: 14px;
+      line-height: 1.44;
+      color: var(--ink-muted);
+    }
+
+    .diff-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .trust-right {
+      display: grid;
+      grid-template-rows: 1.25fr 0.75fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    /* ============================================================
+       SLIDE 7: FUTURE & CLOSING
+       ============================================================ */
+    .closing-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 26px;
+      min-height: 0;
+    }
+
+    .closing-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      min-height: 0;
+    }
+
+    .roadmap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .roadmap-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+    }
+
+    .roadmap-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--navy);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .roadmap-item h4 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .roadmap-item p {
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+
+    .thanks-banner {
+      background: var(--navy);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 17px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 12px 30px rgba(29, 60, 116, 0.25);
+    }
+
+    .thanks-banner h3 {
+      font-family: var(--font-serif);
+      font-size: 27px;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .thanks-banner p {
+      font-size: 13.5px;
+      color: #cfe0ff;
+    }
+
+    .repo-note {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-left: 3.5px solid var(--navy);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--ink-muted);
+    }
+
+    .repo-note-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .repo-note strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .repo-note code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--navy-soft);
+      border: 1px solid var(--navy-border);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .closing-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .closing-right .img-slot {
+      flex: 1;
+    }
+
+    .screen-recap {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .recap-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      text-align: center;
+    }
+
+    .recap-item code {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 2px;
+    }
+
+    .recap-item span {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* ============================================================
+       BOTTOM NAVIGATION BAR & PROGRESS
+       ============================================================ */
+    .deck-footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 44px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(246, 244, 238, 0.92);
+      border-top: 1px solid var(--border);
+      z-index: 10;
+      backdrop-filter: blur(8px);
+    }
+
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(29, 60, 116, 0.1);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--navy);
+      transition: width 0.28s ease;
+    }
+
+    .footer-meta {
+      font-size: 12px;
+      color: var(--ink-soft);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slide-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-right: 8px;
+    }
+
+    .slide-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      background: #cfc8b8;
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.2s ease;
+    }
+
+    .slide-dot.active {
+      width: 24px;
+      background: var(--navy);
+    }
+
+    .nav-btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: var(--navy-soft);
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    /* Lightbox for jury close-up inspection */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 13, 11, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      z-index: 100;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-inner {
+      max-width: 94vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 82vh;
+      border-radius: 10px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #fff;
+    }
+
+    .lightbox-caption {
+      color: #ece7dc;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <main class="deck-frame" id="deck" aria-live="polite">
+
+      <!-- ============================================================
+           SLIDE 1: KAPAK
+           ============================================================ -->
+      <section class="slide active" data-title="Kapak">
+        <div class="slide-top">
+          <div class="slide-kicker">
+            <span class="kicker-dot"></span>
+            <span>01 / KAPAK</span>
+          </div>
+          <div class="slide-brand-mini">
+            <span>Eğitim Teması</span>
+            <span>·</span>
+            <strong>GDG on Campus Yaşar Hackathon</strong>
+          </div>
+        </div>
+
+        <div class="cover-grid">
+          <div class="cover-left">
+            <div>
+              <div class="event-badge">
+                <span class="gdg-dots" aria-hidden="true">
+                  <i style="background:#4285f4"></i>
+                  <i style="background:#ea4335"></i>
+                  <i style="background:#fbbc04"></i>
+                  <i style="background:#34a853"></i>
+                </span>
+                <span>GDG on Campus Yaşar Hackathon · Eğitim</span>
+              </div>
+
+              <div class="cover-hero">
+                <h1 class="cover-title">Ders Asistanı</h1>
+                <p class="cover-lead">
+                  Multi-Agent Ödev Değerlendirme &amp; Koçluk Sistemi
+                </p>
+                <div class="cover-pills">
+                  <span class="pill pill-grader"><span class="dot" style="background:var(--grader)"></span>Grader Agent</span>
+                  <span class="pill pill-analyzer"><span class="dot" style="background:var(--analyzer)"></span>Analyzer Agent</span>
+                  <span class="pill pill-coach"><span class="dot" style="background:var(--coach)"></span>Coach Agent</span>
+                  <span class="pill pill-navy">VM / Docker Sandbox</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ekip üyeleri -->
+            <div class="team-box">
+              <div class="team-box-title">
+                <span>Ekip &amp; Roller</span>
+                <span style="font-family:var(--font-mono); font-size:10.5px;">Ders Asistanı Ekibi</span>
+              </div>
+              <div class="team-grid">
+                <div class="team-member">
+                  <div class="team-avatar">BK</div>
+                  <div>
+                    <div class="team-name">Bengisu Kabar</div>
+                    <div class="team-role">Multi-Agent &amp; Mimari</div>
+                  </div>
+                </div>
+                <div class="team-member">
+                  <div class="team-avatar">N</div>
+                  <div>
+                    <div class="team-name">Nami</div>
+                    <div class="team-role">VM / Docker Sandbox</div>
+                  </div>
+                </div>
+                <div class="team-member">
+                  <div class="team-avatar">S</div>
+                  <div>
+                    <div class="team-name">Sarp</div>
+                    <div class="team-role">Next.js Arayüz &amp; Panel</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cover-right">
+            <div class="img-slot" data-file="teacher-dashboard.jpg">
+              <div class="img-slot-bar">
+                <span class="window-dots"><span></span><span></span><span></span></span>
+                <span class="img-slot-label">/teacher · Hoca Paneli</span>
+              </div>
+              <div class="img-slot-body">
+                <img src="assets/teacher-dashboard.jpg" alt="Ders Asistanı Hoca Paneli ekran görüntüsü" class="pos-mid" />
+                <div class="img-placeholder">
+                  <div class="img-placeholder-icon">▣</div>
+                  <div class="img-placeholder-text">Ekran görüntüsü eklenecek:</div>
+                  <div class="img-placeholder-file">teacher-dashboard.jpg</div>
+                </div>
+                <span class="zoom-badge">Yakınlaştır</span>
+              </div>
+            </div>
+
+            <div class="route-strip">
+              <div class="route-chip">
+                <code>/teacher</code>
+                <span>Hoca Paneli</span>
+              </div>
+              <div class="route-chip">
+                <code>/student</code>
+                <span>Öğrenci Paneli</span>
+              </div>
+              <div class="route-chip">
+                <code>/about</code>
+                <span>Sistem Mimarisi</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 2: PROBLEM
+           ============================================================ -->
+      <section class="slide" data-title="Problem">
+        <div class="slide-top">
+          <div class="slide-kicker">
+            <span class="kicker-dot"></span>
+            <span>02 / PROBLEM</span>
+          </div>
+          <div class="slide-brand-mini">
+            <strong>Ders Asistanı</strong>
+            <span>·</span>
+            <span>Neden bu sisteme ihtiyaç var?</span>
+          </div>
+        </div>
+
+        <h2 class="slide-title">Kalabalık Sınıfta Ödev Değerlendirme Çıkmazı</h2>
+
+        <div class="problem-grid">
+          <article class="problem-card">
+            <div>
+              <div class="problem-num">Sorun 01 · Ölçek &amp; Zaman</div>
+              <h3>Kalabalık Sınıfta Manuel Test Yükü</h3>
+              <ul class="bullet-list">
+                <li>
+                  <span class="bullet-mark">!</span>
+                  <span>Her öğrencinin kodunu tek tek indirip test etmek saatler sürer.</span>
+                </li>
+                <li>
+                  <span class="bullet-mark">!</span>
+                  <span>Sınıf genelinde tekrarlanan hata kümelerini görmek zorlaşır.</span>
+                </li>
+                <li>
+                  <span class="bullet-mark">!</span>
+                  <span>Öğrenci zamanında ve kişiselleştirilmiş koçluk alamaz.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="problem-foot">
+              Sonuç: Hoca değerlendirmeye boğulur, öğrenci yalnızca sayısal bir not görür.
+            </div>
+          </article>
+
+          <article class="problem-card amber">
+            <div>
+              <div class="problem-num">Sorun 02 · Güven &amp; İzolasyon</div>
+              <h3>Kanıtsız LLM Puanlaması &amp; Riskler</h3>
+              <ul class="bullet-list">
+                <li>
+                  <span class="bullet-mark">!</span>
+                  <span>Ham LLM kodu çalıştırmadan puan verir; test kanıtı üretmez.</span>
+                </li>
+                <li>
+                  <span class="bullet-mark">!</span>
+                  <span>Hoca onayı olmadan doğrudan not paylaşımı akademik güveni zedeler.</span>
+                </li>
+                <li>
+                  <span class="bullet-mark">!</span>
+                  <span>Öğrenci kodunu doğrudan lokalde çalıştırmak güvenlik riski yaratır.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="problem-foot">
+              Sonuç: Kara kutu yapay zekâ değerlendirmesi gerçek sınıfta kullanılamaz.
+            </div>
+          </article>
+        </div>
+
+        <div class="callout-bar">
+          <strong>Gereksinim: İzole test + kanıta dayalı puan + sınıf özeti + hoca onaylı koçluk.</strong>
+          <span>3 Agent + Human-in-the-Loop</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 3: ÇÖZÜM — 3 AGENT EKOSİSTEMİ
+           ============================================================ -->
+      <section class="slide" data-title="Çözüm: 3 Agent Ekosistemi">
+        <div class="slide-top">
+          <div class="slide-kicker">
+            <span class="kicker-dot"></span>
+            <span>03 / ÇÖZÜM</span>
+          </div>
+          <div class="slide-brand-mini">
+            <strong>Ders Asistanı</strong>
+            <span>·</span>
+            <span>3 Agent Ekosistemi</span>
+          </div>
+        </div>
+
+        <h2 class="slide-title">3 Agent Ekosistemi: Testten Kişisel Koçluğa</h2>
+
+        <div class="eco-diagram">
+          <div class="agent-node grader">
+            <div>
+              <div class="node-head">
+                <span class="node-step">Agent 01</span>
+                <span class="pill pill-grader" style="padding:2px 8px; font-size:11px;">Teslim Başına</span>
+              </div>
+              <h3>Grader Agent</h3>
+              <p>Kodu alır, VM'deki izole Docker sandbox'ta test eder; kriter bazlı puan ve kanıt üretir.</p>
+            </div>
+            <div class="node-out">Çıktı → Kriter Puanı + Kanıt</div>
+          </div>
+
+          <div class="flow-arrow" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="agent-node analyzer">
+            <div>
+              <div class="node-head">
+                <span class="node-step">Agent 02</span>
+                <span class="pill pill-analyzer" style="padding:2px 8px; font-size:11px;">Sınıf Geneli</span>
+              </div>
+              <h3>Analyzer Agent</h3>
+              <p>Sınıf geneli puanları ve hata kümelerini birleştirip aksiyon alınabilir Sınıf Özeti çıkarır.</p>
+            </div>
+            <div class="node-out">Çıktı → Sınıf Özeti + Kümeler</div>
+          </div>
+
+          <div class="flow-arrow" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="agent-node hitl">
+            <div>
+              <div class="node-head">
+                <span class="node-step">Kontrol Kapısı</span>
+              </div>
+              <h3>Hoca Onayı</h3>
+              <p>Hoca kanıtları ve puanı inceler, son kararı onaylar.</p>
+            </div>
+            <div class="node-out">Onay → Coach Tetiklenir</div>
+          </div>
+
+          <div class="flow-arrow" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="agent-node coach">
+            <div>
+              <div class="node-head">
+                <span class="node-step">Agent 03</span>
+                <span class="pill pill-coach" style="padding:2px 8px; font-size:11px;">Onay Sonrası</span>
+              </div>
+              <h3>Coach Agent</h3>
+              <p>Hoca onayından sonra öğrenciye kişiselleştirilmiş ipucu ve koçluk geri bildirimi verir.</p>
+            </div>
+            <div class="node-out">Çıktı → Kişisel Koçluk</div>
+          </div>
+        </div>
+
+        <div class="eco-bottom">
+          <div class="card eco-summary-box">
+            <div>
+              <div class="section-label">Neden 3 Ayrı Agent?</div>
+              <h3 style="font-family:var(--font-serif); font-size:20px; margin:4px 0 10px 0;">Görev Ayrımı &amp; Uzmanlaşma</h3>
+              <div class="mini-stat-row">
+                <div class="mini-stat">
+                  <span class="dot" style="background:var(--grader); margin-top:6px;"></span>
+                  <div>
+                    <strong>Kanıt Odaklı Test</strong>
+                    <span>Grader tahmine değil sandbox çıktısına dayanır.</span>
+                  </div>
+                </div>
+                <div class="mini-stat">
+                  <span class="dot" style="background:var(--analyzer); margin-top:6px;"></span>
+                  <div>
+                    <strong>Sınıf Resmi</strong>
+                    <span>Analyzer ortak hataları tek özet ekranda toplar.</span>
+                  </div>
+                </div>
+                <div class="mini-stat">
+                  <span class="dot" style="background:var(--coach); margin-top:6px;"></span>
+                  <div>
+                    <strong>Onaylı Geri Bildirim</strong>
+                    <span>Coach, hoca onayı olmadan öğrenciye açılmaz.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="img-slot" data-file="class-summary.jpg">
+            <div class="img-slot-bar">
+              <span class="window-dots"><span></span><span></span><span></span></span>
+              <span class="img-slot-label">/teacher · ClassSummary (Sınıf Özeti &amp; Hata Kümeleri)</span>
+            </div>
+            <div class="img-slot-body">
+              <img src="assets/class-summary.jpg" alt="Sınıf Özeti ve Hata Kümeleri ekran görüntüsü" class="fit-contain" />
+              <div class="img-placeholder">
+                <div class="img-placeholder-icon">▣</div>
+                <div class="img-placeholder-text">Ekran görüntüsü eklenecek:</div>
+                <div class="img-placeholder-file">class-summary.jpg</div>
+              </div>
+              <span class="zoom-badge">Yakınlaştır</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 4: TEKNİK MİMARİ, VM/DOCKER SANDBOX & HATA TOLERANSI
+           ============================================================ -->
+      <section class="slide" data-title="Teknik Mimari, Sandbox & Hata Toleransı">
+        <div class="slide-top">
+          <div class="slide-kicker">
+            <span class="kicker-dot"></span>
+            <span>04 / MİMARİ &amp; GÜVENLİK</span>
+          </div>
+          <div class="slide-brand-mini">
+            <strong>Ders Asistanı</strong>
+            <span>·</span>
+            <span>/about · Sistem Mimarisi</span>
+          </div>
+        </div>
+
+        <h2 class="slide-title">Teknik Mimari, VM/Docker Sandbox &amp; Hata Toleransı</h2>
+
+        <div class="arch-grid">
+          <div class="arch-left">
+            <div class="card">
+              <div class="section-label">Teknoloji Yığını</div>
+              <div class="stack-pills">
+                <span class="pill pill-navy pill-mono">Next.js 14 (App Router)</span>
+                <span class="pill pill-mono">TypeScript</span>
+                <span class="pill pill-mono">Tailwind CSS</span>
+                <span class="pill pill-mono">SQLite (better-sqlite3)</span>
+                <span class="pill pill-grader pill-mono">Anthropic SDK (claude-haiku-5-5)</span>
+              </div>
+            </div>
+
+            <div class="sandbox-box">
+              <div class="section-label" style="color:var(--dark-muted);">Güvenlik &amp; İzolasyon</div>
+              <h4>
+                <span>VM / Docker Sandbox</span>
+                <span class="sandbox-tag">Lokal Çalıştırma Yok</span>
+              </h4>
+              <p>
+                Öğrenci kodları uygulama sunucusunda veya lokalde değil, <strong>VM üzerindeki izole Docker sandbox</strong> içinde çalıştırılır. Grader Agent yalnızca sandbox test sonuçlarını okuyarak puan ve kanıt üretir.
+              </p>
+            </div>
+
+            <div class="card fault-card">
+              <div>
+                <div class="section-label">Hata Toleransı &amp; Kurtarma Akışı</div>
+                <div class="fault-list">
+                  <div class="fault-item">
+                    <span class="fault-role">Hoca Paneli</span>
+                    <span><code>ScoreReviewRow</code> — Son hata özeti + <strong>"Tekrar dene"</strong> aksiyonu</span>
+                  </div>
+                  <div class="fault-item">
+                    <span class="fault-role">Sınıf Analizi</span>
+                    <span><code>ClassSummary</code> — Tek tıkla <strong>"Analizi yenile"</strong> kurtarma</span>
+                  </div>
+                  <div class="fault-item">
+                    <span class="fault-role">Öğrenci Paneli</span>
+                    <span class="quote-inline">"Değerlendirme sırasında bir sorun oluştu, hocan tekrar deneyecek"</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="arch-right">
+            <div class="img-slot" data-file="about-architecture.jpg">
+              <div class="img-slot-bar">
+                <span class="window-dots"><span></span><span></span><span></span></span>
+                <span class="img-slot-label">/about · Multi-Agent Sistem Mimarisi</span>
+              </div>
+              <div class="img-slot-body">
+                <img src="assets/about-architecture.jpg" alt="Sistem Mimarisi ekran görüntüsü" class="pos-top-mid" />
+                <div class="img-placeholder">
+                  <div class="img-placeholder-icon">▣</div>
+                  <div class="img-placeholder-text">Ekran görüntüsü eklenecek:</div>
+                  <div class="img-placeholder-file">about-architecture.jpg</div>
+                </div>
+                <span class="zoom-badge">Yakınlaştır</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 5: CANLI DEMO AKIŞI
+           ============================================================ -->
+      <section class="slide slide-demo" data-title="Canlı Demo Akışı">
+        <div class="slide-top">
+          <div class="slide-kicker">
+            <span class="kicker-dot"></span>
+            <span>05 / CANLI DEMO</span>
+          </div>
+          <div class="slide-brand-mini">
+            <strong>Ders Asistanı</strong>
+            <span>·</span>
+            <span>Adım Adım Jüri Demo Checklist</span>
+          </div>
+        </div>
+
+        <h2 class="slide-title">Canlı Demo Akışı</h2>
+
+        <div class="demo-grid">
+          <div class="checklist" id="demoChecklist">
+            <div class="demo-start-note">
+              <div class="demo-start-top">
+                <span class="demo-start-url">Başlangıç: http://group1.gdgoncampusyu.com</span>
+                <span class="demo-start-kbd">Ctrl + Shift + R · Sert Yenile</span>
+              </div>
+              <div class="demo-start-status">
+                <span class="dot" style="background:#f59e0b;"></span>
+                <span>Başlangıç durumu: <strong>5 öğrenci "onay bekliyor"</strong> listesinde hazır.</span>
+              </div>
+            </div>
+
+            <div class="check-step" tabindex="0" role="checkbox" aria-checked="false" data-step="0">
+              <div class="check-box">0</div>
+              <div class="check-content">
+                <div class="check-top">
+                  <span class="check-title">Hoca girişi yap</span>
+                  <span class="check-route">/login</span>
+                </div>
+                <div class="check-desc"><code>hoca</code> / <code>hoca123</code> ile giriş yaparak Hoca Paneli'ni aç.</div>
+              </div>
+            </div>
+
+            <div class="check-step" tabindex="0" role="checkbox" aria-checked="false" data-step="1">
+              <div class="check-box">1</div>
+              <div class="check-content">
+                <div class="check-top">
+                  <span class="check-title">Tutarlılık uyarısı &amp; Sınıf Özeti kartını göster</span>
+                  <span class="check-route">/teacher</span>
+                </div>
+                <div class="check-desc">Analyzer uyarısını (Can 51 vs Elif 61) ve "İlk 10 Dakika" kartını incele.</div>
+              </div>
+            </div>
+
+            <div class="check-step" tabindex="0" role="checkbox" aria-checked="false" data-step="2">
+              <div class="check-box">2</div>
+              <div class="check-content">
+                <div class="check-top">
+                  <span class="check-title">Canlı teslim: Deniz — fib.py</span>
+                  <span class="check-route">/teacher</span>
+                </div>
+                <div class="check-desc">Deniz için kodu gönder; Grader VM/Docker sandbox'ta gizli testleri koşar.</div>
+                <div class="check-code">def fib(n): if n &lt; 2: return n; return fib(n - 1) + fib(n - 2)</div>
+              </div>
+            </div>
+
+            <div class="check-step" tabindex="0" role="checkbox" aria-checked="false" data-step="3">
+              <div class="check-box">3</div>
+              <div class="check-content">
+                <div class="check-top">
+                  <span class="check-title">Canlı izleri ve kanıtları takip et</span>
+                  <span class="check-route">TracePanel</span>
+                </div>
+                <div class="check-desc">Kriter bazlı puanlar, test kanıtları ve agent adımları canlı akar.</div>
+              </div>
+            </div>
+
+            <div class="check-step" tabindex="0" role="checkbox" aria-checked="false" data-step="4">
+              <div class="check-box">4</div>
+              <div class="check-content">
+                <div class="check-top">
+                  <span class="check-title">Sınıf Özeti &amp; hata kümeleri güncellenir</span>
+                  <span class="check-route">ClassSummary</span>
+                </div>
+                <div class="check-desc">Analyzer Agent sınıf ortalamasını ve ortak hata kümelerini yeniler.</div>
+              </div>
+            </div>
+
+            <div class="check-step" tabindex="0" role="checkbox" aria-checked="false" data-step="5">
+              <div class="check-box">5</div>
+              <div class="check-content">
+                <div class="check-top">
+                  <span class="check-title">Hoca onayı: Can'ı 61'e onayla</span>
+                  <span class="check-route">ScoreReviewRow</span>
+                </div>
+                <div class="check-desc">Tutarlılık kanıtıyla Can'ın puanını 61'e onaylayıp Coach Agent'ı tetikle.</div>
+              </div>
+            </div>
+
+            <div class="check-step" tabindex="0" role="checkbox" aria-checked="false" data-step="6">
+              <div class="check-box">6</div>
+              <div class="check-content">
+                <div class="check-top">
+                  <span class="check-title">Öğrenci girişi &amp; koçluk ipuçları</span>
+                  <span class="check-route">/student</span>
+                </div>
+                <div class="check-desc">Çıkış yap → <code>can</code> / <code>ogrenci123</code> ile gir → koç geri bildirimi ve ipuçlarını göster.</div>
+              </div>
+            </div>
+
+            <div class="check-step extra-step" tabindex="0" role="checkbox" aria-checked="false" data-step="+">
+              <div class="check-box">+</div>
+              <div class="check-content">
+                <div class="check-top">
+                  <span class="check-title">Ekstra · Yetki &amp; erişim kontrolü</span>
+                  <span class="check-route">/teacher</span>
+                </div>
+                <div class="check-desc">Can olarak adres çubuğuna <code>/teacher</code> yaz → giriş/yetki kontrolüne yönlendirilir. <span class="check-note-accent">Öğrenci sadece kendi notunu görüyor, API düzeyinde de korumalı.</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="demo-screens">
+            <div class="demo-screens-top">
+              <div class="img-slot" data-file="login-screen.png">
+                <div class="img-slot-bar">
+                  <span class="window-dots"><span></span><span></span><span></span></span>
+                  <span class="img-slot-label">/login · Giriş</span>
+                </div>
+                <div class="img-slot-body">
+                  <img src="assets/login-screen.png" alt="Ders Asistanı giriş ekranı görüntüsü" class="pos-mid" />
+                  <div class="img-placeholder">
+                    <div class="img-placeholder-icon">▣</div>
+                    <div class="img-placeholder-text">Ekran görüntüsü eklenecek:</div>
+                    <div class="img-placeholder-file">login-screen.png</div>
+                  </div>
+                  <span class="zoom-badge">Yakınlaştır</span>
+                </div>
+              </div>
+
+              <div class="img-slot" data-file="student-mehmet.png">
+                <div class="img-slot-bar">
+                  <span class="window-dots"><span></span><span></span><span></span></span>
+                  <span class="img-slot-label">/student · Panel</span>
+                </div>
+                <div class="img-slot-body">
+                  <img src="assets/student-mehmet.png" alt="Öğrenci Paneli ekran görüntüsü" class="pos-mid" />
+                  <div class="img-placeholder">
+                    <div class="img-placeholder-icon">▣</div>
+                    <div class="img-placeholder-text">Ekran görüntüsü eklenecek:</div>
+                    <div class="img-placeholder-file">student-mehmet.png</div>
+                  </div>
+                  <span class="zoom-badge">Yakınlaştır</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="img-slot" data-file="student-submissions.png">
+              <div class="img-slot-bar">
+                <span class="window-dots"><span></span><span></span><span></span></span>
+                <span class="img-slot-label">/teacher · Öğrenci Teslimleri &amp; Onay</span>
+              </div>
+              <div class="img-slot-body">
+                <img src="assets/student-submissions.png" alt="Öğrenci teslimleri listesi ekran görüntüsü" class="fit-contain" />
+                <div class="img-placeholder">
+                  <div class="img-placeholder-icon">▣</div>
+                  <div class="img-placeholder-text">Ekran görüntüsü eklenecek:</div>
+                  <div class="img-placeholder-file">student-submissions.png</div>
+                </div>
+                <span class="zoom-badge">Yakınlaştır</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 6: İNSAN ONAYI & ŞEFFAFLIK
+           ============================================================ -->
+      <section class="slide" data-title="İnsan Onayı & Şeffaflık">
+        <div class="slide-top">
+          <div class="slide-kicker">
+            <span class="kicker-dot"></span>
+            <span>06 / GÜVEN &amp; FARKIMIZ</span>
+          </div>
+          <div class="slide-brand-mini">
+            <strong>Ders Asistanı</strong>
+            <span>·</span>
+            <span>TracePanel &amp; Human-in-the-Loop</span>
+          </div>
+        </div>
+
+        <h2 class="slide-title">İnsan Onayı &amp; Şeffaflık: Neden Farklı?</h2>
+
+        <div class="trust-grid">
+          <div class="trust-left">
+            <div class="pillar-card">
+              <h3>
+                <span>Zorunlu Hoca Onayı</span>
+                <span class="pill pill-navy" style="font-size:11px;">Human-in-the-Loop</span>
+              </h3>
+              <p>
+                Yapay zekâ puanı öğrenciye asla doğrudan iletilmez. Hoca kanıtları görür, onaylar; <strong>Coach Agent</strong> yalnızca hoca onayından sonra kişiselleştirilmiş geri bildirim üretir.
+              </p>
+            </div>
+
+            <div class="pillar-card trace">
+              <h3>
+                <span>Canlı İzlenebilirlik</span>
+                <span class="pill pill-grader pill-mono" style="font-size:11px;">TracePanel</span>
+              </h3>
+              <p>
+                <strong>Grader</strong>, <strong>Analyzer</strong> ve <strong>Coach</strong> agent'larının her aracı ve adımı <code>TracePanel</code> üzerinden canlı izlenir — kara kutu yerine tam şeffaflık.
+              </p>
+            </div>
+
+            <div class="pillar-card diff">
+              <h3>
+                <span>Neden Sıradan Bir LLM Değil?</span>
+                <span class="pill pill-coach" style="font-size:11px;">3 Temel Fark</span>
+              </h3>
+              <p>
+                Yalnızca metin üreten bir sohbet botu yerine gerçek eğitim iş akışına uygun, güvenli ve kurtarılabilir bir multi-agent sistem:
+              </p>
+              <div class="diff-tags">
+                <span class="pill pill-grader">VM/Docker Kanıtlı Test</span>
+                <span class="pill pill-analyzer">Sınıf Geneli Hata Kümeleri</span>
+                <span class="pill pill-coach">Onaylı Koçluk &amp; Hata Toleransı</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="trust-right">
+            <div class="img-slot dark-frame" data-file="trace-panel.jpg">
+              <div class="img-slot-bar">
+                <span class="window-dots"><span></span><span></span><span></span></span>
+                <span class="img-slot-label">TracePanel · Canlı Agent İzleri</span>
+              </div>
+              <div class="img-slot-body">
+                <img src="assets/trace-panel.jpg" alt="TracePanel canlı agent izleri ekran görüntüsü" class="fit-contain" />
+                <div class="img-placeholder">
+                  <div class="img-placeholder-icon">▣</div>
+                  <div class="img-placeholder-text">Ekran görüntüsü eklenecek:</div>
+                  <div class="img-placeholder-file">trace-panel.jpg</div>
+                </div>
+                <span class="zoom-badge">Yakınlaştır</span>
+              </div>
+            </div>
+
+            <div class="img-slot" data-file="about-mechanisms.jpg">
+              <div class="img-slot-bar">
+                <span class="window-dots"><span></span><span></span><span></span></span>
+                <span class="img-slot-label">/about · 3 Mekanizma &amp; Güvenlik Kararları</span>
+              </div>
+              <div class="img-slot-body">
+                <img src="assets/about-mechanisms.jpg" alt="3 Mekanizma ve güvenlik kararları ekran görüntüsü" class="pos-lower" />
+                <div class="img-placeholder">
+                  <div class="img-placeholder-icon">▣</div>
+                  <div class="img-placeholder-text">Ekran görüntüsü eklenecek:</div>
+                  <div class="img-placeholder-file">about-mechanisms.jpg</div>
+                </div>
+                <span class="zoom-badge">Yakınlaştır</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 7: GELECEK ADIMLAR & KAPANIŞ
+           ============================================================ -->
+      <section class="slide" data-title="Gelecek Adımlar & Kapanış">
+        <div class="slide-top">
+          <div class="slide-kicker">
+            <span class="kicker-dot"></span>
+            <span>07 / GELECEK &amp; KAPANIŞ</span>
+          </div>
+          <div class="slide-brand-mini">
+            <strong>Ders Asistanı</strong>
+            <span>·</span>
+            <span>GDG on Campus Yaşar Hackathon</span>
+          </div>
+        </div>
+
+        <h2 class="slide-title">Gelecek Adımlar &amp; Kapanış</h2>
+
+        <div class="closing-grid">
+          <div class="closing-left">
+            <div class="roadmap-list">
+              <div class="roadmap-item">
+                <div class="roadmap-num">01</div>
+                <div>
+                  <h4>Kurumsal SSO &amp; Genişletilmiş Roller</h4>
+                  <p>Üniversite kimlik sağlayıcıları (SSO), çoklu hoca/asistan yetkileri ve kurumsal oturum yönetimi.</p>
+                </div>
+              </div>
+
+              <div class="roadmap-item">
+                <div class="roadmap-num">02</div>
+                <div>
+                  <h4>Çoklu Dil Sandbox İmajları</h4>
+                  <p>VM/Docker sandbox altyapısını farklı programlama dilleri ve test çerçevelerine genişletme.</p>
+                </div>
+              </div>
+
+              <div class="roadmap-item">
+                <div class="roadmap-num">03</div>
+                <div>
+                  <h4>Sınıf &amp; LMS Entegrasyonu</h4>
+                  <p>Mevcut üniversite ders yönetim sistemleriyle toplu ödev alma ve not senkronizasyonu.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="thanks-banner">
+              <div>
+                <h3>Teşekkürler · Sorularınız?</h3>
+                <p>Ders Asistanı — Multi-Agent Ödev Değerlendirme &amp; Koçluk Sistemi</p>
+              </div>
+              <div style="text-align:right; font-family:var(--font-mono); font-size:12px; color:#dbeafe; flex-shrink:0;">
+                <div>GDG on Campus Yaşar</div>
+                <div style="opacity:0.8; margin-top:3px;">Eğitim Teması</div>
+              </div>
+            </div>
+
+            <div class="repo-note">
+              <div class="repo-note-row">
+                <strong>GitHub:</strong>
+                <code>github.com/bengisukabar/hackathon-projesi</code>
+                <span>(Public Repo &amp; README.md)</span>
+              </div>
+              <div class="repo-note-row">
+                <strong>Açık kaynak beyanı:</strong>
+                <span>Claude Code ve açık kaynak araçlar README.md'de belirtilmiştir.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="closing-right">
+            <div class="img-slot" data-file="student-ayse.png">
+              <div class="img-slot-bar">
+                <span class="window-dots"><span></span><span></span><span></span></span>
+                <span class="img-slot-label">/student · Öğrenci Deneyimi (5/5 Geçti)</span>
+              </div>
+              <div class="img-slot-body">
+                <img src="assets/student-ayse.png" alt="Öğrenci Paneli 5/5 geçti ekran görüntüsü" class="pos-top-mid" />
+                <div class="img-placeholder">
+                  <div class="img-placeholder-icon">▣</div>
+                  <div class="img-placeholder-text">Ekran görüntüsü eklenecek:</div>
+                  <div class="img-placeholder-file">student-ayse.png</div>
+                </div>
+                <span class="zoom-badge">Yakınlaştır</span>
+              </div>
+            </div>
+
+            <div class="screen-recap">
+              <div class="recap-item">
+                <code>/teacher</code>
+                <span>Hoca Paneli</span>
+              </div>
+              <div class="recap-item">
+                <code>/student</code>
+                <span>Öğrenci Paneli</span>
+              </div>
+              <div class="recap-item">
+                <code>/about</code>
+                <span>Mimari</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           BOTTOM DOCK
+           ============================================================ -->
+      <footer class="deck-footer">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width:14.28%"></div>
+        </div>
+
+        <div class="footer-meta">
+          <span><span class="kbd">←</span> <span class="kbd">→</span> Slayt</span>
+          <span><span class="kbd">F</span> Tam ekran</span>
+          <span>Görsele tıkla: Yakınlaştır</span>
+        </div>
+
+        <div class="nav-controls">
+          <div class="slide-dots" id="slideDots" role="tablist" aria-label="Slayt seçimi"></div>
+          <button class="nav-btn" id="prevBtn" type="button" aria-label="Önceki slayt">← Geri</button>
+          <span class="slide-counter" id="slideCounter">1 / 7</span>
+          <button class="nav-btn" id="nextBtn" type="button" aria-label="Sonraki slayt">İleri →</button>
+          <button class="nav-btn" id="fsBtn" type="button" title="Tam ekran (F)">⛶</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Lightbox overlay for zooming screenshots during Q&A -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Görsel yakınlaştırma">
+    <div class="lightbox-inner">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const deck = document.getElementById('deck');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const dotsEl = document.getElementById('slideDots');
+      const counterEl = document.getElementById('slideCounter');
+      const progressEl = document.getElementById('progressFill');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const fsBtn = document.getElementById('fsBtn');
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxCaption = document.getElementById('lightboxCaption');
+
+      let current = 0;
+
+      // 16:9 exact fit scaling
+      function scaleDeck() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const pad = document.fullscreenElement ? 0 : 20;
+        const scale = Math.min((vw - pad) / 1280, (vh - pad) / 720);
+        deck.style.setProperty('--deck-scale', Math.max(0.2, scale));
+      }
+
+      window.addEventListener('resize', scaleDeck);
+      document.addEventListener('fullscreenchange', scaleDeck);
+      scaleDeck();
+
+      // Build slide indicator dots
+      slides.forEach((slide, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'slide-dot' + (idx === 0 ? ' active' : '');
+        dot.title = `${idx + 1}. ${slide.dataset.title || ''}`;
+        dot.setAttribute('aria-label', `Slayt ${idx + 1}`);
+        dot.addEventListener('click', () => goTo(idx));
+        dotsEl.appendChild(dot);
+      });
+
+      const dotBtns = Array.from(dotsEl.querySelectorAll('.slide-dot'));
+
+      function goTo(index) {
+        const target = Math.max(0, Math.min(total - 1, index));
+        if (target === current && slides[current].classList.contains('active')) {
+          updateChrome();
+          return;
+        }
+        slides.forEach((s, i) => {
+          s.classList.remove('active', 'prev');
+          if (i === target) s.classList.add('active');
+          else if (i < target) s.classList.add('prev');
+        });
+        current = target;
+        updateChrome();
+        try {
+          history.replaceState(null, '', '#slide-' + (current + 1));
+        } catch (_) {}
+      }
+
+      function updateChrome() {
+        counterEl.textContent = `${current + 1} / ${total}`;
+        progressEl.style.width = `${((current + 1) / total) * 100}%`;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === total - 1;
+        dotBtns.forEach((d, i) => d.classList.toggle('active', i === current));
+      }
+
+      // Restore slide from URL hash if present
+      const hashMatch = location.hash.match(/^#slide-(\d+)$/);
+      if (hashMatch) {
+        const startIdx = parseInt(hashMatch[1], 10) - 1;
+        if (startIdx >= 0 && startIdx < total) goTo(startIdx);
+      } else {
+        updateChrome();
+      }
+
+      prevBtn.addEventListener('click', () => goTo(current - 1));
+      nextBtn.addEventListener('click', () => goTo(current + 1));
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)?.call(document.documentElement);
+        } else {
+          (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+        }
+      }
+
+      fsBtn.addEventListener('click', toggleFullscreen);
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (lightbox.classList.contains('open')) {
+          if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+            closeLightbox();
+            e.preventDefault();
+          }
+          return;
+        }
+
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          goTo(total - 1);
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          toggleFullscreen();
+        } else if (/^[1-9]$/.test(e.key)) {
+          const idx = parseInt(e.key, 10) - 1;
+          if (idx < total) {
+            e.preventDefault();
+            goTo(idx);
+          }
+        }
+      });
+
+      // Touch swipe support
+      let touchStartX = 0;
+      deck.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      deck.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 50) {
+          goTo(dx < 0 ? current + 1 : current - 1);
+        }
+      }, { passive: true });
+
+      // Image fallback handler: show clean placeholder instead of broken icon
+      document.querySelectorAll('.img-slot').forEach((slot) => {
+        const img = slot.querySelector('img');
+        const label = slot.querySelector('.img-slot-label')?.textContent || slot.dataset.file || '';
+        if (!img) return;
+
+        const markMissing = () => slot.classList.add('is-missing');
+        const markLoaded = () => slot.classList.remove('is-missing');
+
+        img.addEventListener('error', markMissing);
+        img.addEventListener('load', () => {
+          if (img.naturalWidth === 0) markMissing();
+          else markLoaded();
+        });
+
+        if (img.complete && img.naturalWidth === 0) {
+          markMissing();
+        }
+
+        // Click to zoom loaded screenshot
+        img.addEventListener('click', () => {
+          if (slot.classList.contains('is-missing')) return;
+          lightboxImg.src = img.src;
+          lightboxImg.alt = img.alt;
+          lightboxCaption.textContent = `${label}  ·  Kapatmak için tıklayın veya Esc`;
+          lightbox.classList.add('open');
+        });
+      });
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+      }
+      lightbox.addEventListener('click', closeLightbox);
+
+      // Interactive live-demo checklist on Slide 5
+      document.querySelectorAll('.check-step').forEach((item, index) => {
+        const defaultLabel = item.dataset.step || String(index + 1);
+        const toggle = () => {
+          const isDone = item.classList.toggle('done');
+          item.setAttribute('aria-checked', String(isDone));
+          const box = item.querySelector('.check-box');
+          if (box) box.textContent = isDone ? '✓' : defaultLabel;
+        };
+        item.addEventListener('click', toggle);
+        item.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            toggle();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
