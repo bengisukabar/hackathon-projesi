@@ -228,6 +228,14 @@ export default function TeacherPage() {
     );
   }
 
+  const latestErrorBySubmission = new Map<string, string>();
+  for (const tr of traces) {
+    if (tr.status === "error" || tr.kind === "error") {
+      const key = (tr as TraceEvent & { submissionId?: string }).submissionId;
+      if (key) latestErrorBySubmission.set(key, tr.summary);
+    }
+  }
+
   const pendingCount = submissions.filter((s) => s.approvalStatus === "pending").length;
   const approvedCount = submissions.filter((s) => s.approvalStatus === "approved").length;
   const filteredSubmissions = submissions.filter((s) => {
@@ -409,6 +417,7 @@ export default function TeacherPage() {
                 highlighted={activeFlag?.submissionIds.includes(sub.id) ?? false}
                 onApprove={handleApprove}
                 onRetry={handleRetry}
+                lastErrorSummary={latestErrorBySubmission.get(sub.id)}
               />
             ))}
           </div>

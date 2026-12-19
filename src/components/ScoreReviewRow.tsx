@@ -9,6 +9,7 @@ interface ScoreReviewRowProps {
   highlighted?: boolean;
   onApprove: (id: string, body: ApproveBody) => Promise<void>;
   onRetry?: (id: string) => Promise<void>;
+  lastErrorSummary?: string;
 }
 
 const STATUS_BADGE: Record<Submission["status"], { label: string; cls: string }> = {
@@ -23,6 +24,7 @@ export function ScoreReviewRow({
   highlighted = false,
   onApprove,
   onRetry,
+  lastErrorSummary,
 }: ScoreReviewRowProps) {
   const [expanded, setExpanded] = useState(false);
   const [scoreInput, setScoreInput] = useState<string>(
@@ -132,8 +134,7 @@ export function ScoreReviewRow({
 
           {isFailed && (
             <p className="mt-1.5 text-xs text-rose-700">
-              Değerlendirme tamamlanamadı. Hata detayını yukarıdaki{" "}
-              <span className="font-semibold">Canlı Agent İzleri</span> panelinden görebilir veya yeniden deneyebilirsiniz.
+              {lastErrorSummary ? `Son hata: ${lastErrorSummary}` : "Değerlendirme tamamlanamadı. Hata detayını Canlı Agent İzleri panelinden görebilir veya yeniden deneyebilirsiniz."}
             </p>
           )}
 

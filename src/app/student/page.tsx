@@ -226,7 +226,7 @@ function StudentPanelContent() {
             {submission.studentName} — Sistem Hatası
           </h2>
           <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-700 sm:text-sm">
-            Bu teslim otomatik olarak değerlendirilirken geçici bir teknik sorun oluştu. Hocan Hoca Paneli&apos;ndeki agent izlerinden hatayı inceleyip değerlendirmeyi yeniden başlatabilir.
+            Değerlendirme sırasında bir sorun oluştu, hocan tekrar deneyecek.
           </p>
         </section>
       ) : isGrading ? (
