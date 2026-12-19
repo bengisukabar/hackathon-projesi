@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import type { CoachFeedback, Submission } from "@/lib/types";
@@ -21,7 +22,6 @@ function StudentPanelContent() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 1. Ödev ve öğrenci listesini çek
   useEffect(() => {
     let active = true;
     async function loadList() {
@@ -44,7 +44,11 @@ function StudentPanelContent() {
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : "Öğrenci listesi yüklenemedi.");
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Öğrenci listesi yüklenirken bir hata oluştu."
+          );
         }
       } finally {
         if (active) setListLoading(false);
@@ -56,7 +60,6 @@ function StudentPanelContent() {
     };
   }, [queryId]);
 
-  // 2. Seçili öğrencinin detayını (api.getSubmission) ve koçunu (api.getCoach) çek
   const loadStudentDetail = useCallback(async (id: string, silent = false) => {
     if (!silent) setDetailLoading(true);
     try {
@@ -71,7 +74,11 @@ function StudentPanelContent() {
       }
     } catch (err) {
       if (!silent) {
-        setError(err instanceof Error ? err.message : "Teslim bilgisi alınamadı.");
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Teslim bilgisi alınırken bir hata oluştu."
+        );
       }
     } finally {
       if (!silent) setDetailLoading(false);
@@ -83,10 +90,14 @@ function StudentPanelContent() {
     loadStudentDetail(selectedId);
   }, [selectedId, loadStudentDetail]);
 
-  // Onaylı ama Coach Agent henüz arka planda bitmediyse 3 sn'de bir kontrol et
   useEffect(() => {
     if (!selectedId || !submission) return;
-    if (submission.approvalStatus !== "approved" || coach !== null) return;
+    const waitingCoach =
+      submission.approvalStatus === "approved" && coach === null;
+    const stillGrading =
+      submission.status === "queued" || submission.status === "grading";
+
+    if (!waitingCoach && !stillGrading) return;
 
     const timer = setInterval(() => {
       loadStudentDetail(selectedId, true);
@@ -102,29 +113,51 @@ function StudentPanelContent() {
 
   if (listLoading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">
-        Öğrenci paneli yükleniyor...
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-sm text-slate-500">
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
+        <span>Öğrenci paneli yükleniyor...</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">
-        {error}
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">
+        <h2 className="font-bold">Bir hata oluştu</h2>
+        <p className="mt-1 text-rose-800">{error}</p>
+        <Link
+          href="/teacher"
+          className="mt-4 inline-block rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+        >
+          Hoca Paneline Dön
+        </Link>
       </div>
     );
   }
 
   if (submissions.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-        Henüz teslim bulunmuyor.
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        <h2 className="text-base font-bold text-slate-900">
+          Henüz görüntülenecek teslim bulunmuyor
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
+          Hoca Paneli üzerinden yeni bir öğrenci teslimi gönderildiğinde burada öğrenci bazlı durum ve koçluk geri bildirimleri görünecek.
+        </p>
+        <Link
+          href="/teacher"
+          className="mt-4 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+        >
+          Hoca Paneline Git
+        </Link>
       </div>
     );
   }
 
   const isApproved = submission?.approvalStatus === "approved";
+  const isFailed = submission?.status === "failed";
+  const isGrading =
+    submission?.status === "queued" || submission?.status === "grading";
 
   return (
     <div className="space-y-6">
@@ -143,7 +176,19 @@ function StudentPanelContent() {
           <div className="flex flex-wrap gap-1.5">
             {submissions.map((s) => {
               const active = s.id === selectedId;
-              const approved = s.approvalStatus === "approved";
+              const dotColor =
+                s.status === "failed"
+                  ? "bg-rose-400"
+                  : s.approvalStatus === "approved"
+                    ? "bg-emerald-400"
+                    : "bg-amber-400";
+              const dotTitle =
+                s.status === "failed"
+                  ? "Değerlendirme Hatası"
+                  : s.approvalStatus === "approved"
+                    ? "Onaylandı"
+                    : "Onay Bekliyor";
+
               return (
                 <button
                   key={s.id}
@@ -157,10 +202,8 @@ function StudentPanelContent() {
                 >
                   <span>{s.studentName}</span>
                   <span
-                    className={`h-2 w-2 rounded-full ${
-                      approved ? "bg-emerald-400" : "bg-amber-400"
-                    }`}
-                    title={approved ? "Onaylandı" : "Onay Bekliyor"}
+                    className={`h-2 w-2 rounded-full ${dotColor}`}
+                    title={dotTitle}
                   />
                 </button>
               );
@@ -173,6 +216,35 @@ function StudentPanelContent() {
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
           Öğrenci bilgileri yükleniyor...
         </div>
+      ) : isFailed ? (
+        /* DURUM 0: DEĞERLENDİRME HATASI */
+        <section className="rounded-2xl border border-rose-200 bg-rose-50/70 p-6 shadow-sm sm:p-8">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-900">
+            ⚠️ Değerlendirme tamamlanamadı
+          </span>
+          <h2 className="mt-3 text-xl font-bold text-slate-900">
+            {submission.studentName} — Sistem Hatası
+          </h2>
+          <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-700 sm:text-sm">
+            Bu teslim otomatik olarak değerlendirilirken geçici bir teknik sorun oluştu. Hocan Hoca Paneli&apos;ndeki agent izlerinden hatayı inceleyip değerlendirmeyi yeniden başlatabilir.
+          </p>
+        </section>
+      ) : isGrading ? (
+        /* DURUM 0.5: HALA DEĞERLENDİRİLİYOR */
+        <section className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-6 shadow-sm sm:p-8">
+          <div className="flex items-center gap-2">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+            <span className="text-xs font-bold text-indigo-900">
+              Grader Agent çalışıyor...
+            </span>
+          </div>
+          <h2 className="mt-3 text-xl font-bold text-slate-900">
+            Merhaba {submission.studentName}, kodun test ediliyor
+          </h2>
+          <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-700 sm:text-sm">
+            Kodun izole sandbox ortamında çalıştırılıyor. Testler bittiğinde sayfa otomatik olarak güncellenecek.
+          </p>
+        </section>
       ) : !isApproved ? (
         /* DURUM 1: ONAY BEKLENİYOR */
         <div className="space-y-5">
@@ -204,14 +276,11 @@ function StudentPanelContent() {
             </div>
           </section>
 
-          {submission.testResult && (
-            <TestSummaryCard submission={submission} />
-          )}
+          {submission.testResult && <TestSummaryCard submission={submission} />}
         </div>
       ) : (
         /* DURUM 2: ONAYLI + COACH PANEL */
         <div className="space-y-6">
-          {/* Büyük Onaylı Puan Kartı */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -252,12 +321,8 @@ function StudentPanelContent() {
             </div>
           </section>
 
-          {/* Geçen / Kalan Testler */}
-          {submission.testResult && (
-            <TestSummaryCard submission={submission} />
-          )}
+          {submission.testResult && <TestSummaryCard submission={submission} />}
 
-          {/* Coach Panel */}
           {coach ? (
             <CoachPanel key={coach.submissionId} feedback={coach} />
           ) : (

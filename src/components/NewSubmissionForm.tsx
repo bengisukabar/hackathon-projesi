@@ -8,9 +8,10 @@ interface NewSubmissionFormProps {
   onSubmit: (body: CreateSubmissionBody) => Promise<void>;
 }
 
-const DEMO_CODE = `def fib(n):
-    if n == 0:
-        return 0
+// demo/live/fib.py içeriği (yalnızca formu doldurur, sabit AI yanıtı değildir)
+const DEMO_LIVE_CODE = `def fib(n):
+    if n < 2:
+        return n
     return fib(n - 1) + fib(n - 2)
 `;
 
@@ -115,19 +116,19 @@ export function NewSubmissionForm({
 
         {tab === "paste" ? (
           <div>
-            <div className="mb-1 flex items-center justify-between">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-semibold text-slate-700">
                 Python Kodu (fib.py)
               </label>
               <button
                 type="button"
                 onClick={() => {
-                  if (!studentName) setStudentName("Canlı Demo Öğrencisi");
-                  setCode(DEMO_CODE);
+                  if (!studentName.trim()) setStudentName("Canlı Demo");
+                  setCode(DEMO_LIVE_CODE);
                 }}
-                className="text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
               >
-                Örnek kod doldur
+                Örnek kodu doldur
               </button>
             </div>
             <textarea

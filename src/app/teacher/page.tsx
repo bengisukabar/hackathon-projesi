@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import type {
   ApproveBody,
@@ -11,6 +12,7 @@ import type {
   Submission,
   TraceEvent,
 } from "@/lib/types";
+import { HowItWorksCard } from "@/components/HowItWorksCard";
 import { TracePanel } from "@/components/TracePanel";
 import { NewSubmissionForm } from "@/components/NewSubmissionForm";
 import { ClassSummary } from "@/components/ClassSummary";
@@ -28,6 +30,7 @@ export default function TeacherPage() {
   const [isStreamLive, setIsStreamLive] = useState(false);
   const [activeFlag, setActiveFlag] = useState<ConsistencyFlag | null>(null);
   const [filter, setFilter] = useState<ApprovalFilter>("all");
+  const [showHowItWorks, setShowHowItWorks] = useState(true);
   const [showRubric, setShowRubric] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,29 +46,54 @@ export default function TeacherPage() {
     setAnalysis(clsAnalysis);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    async function init() {
-      try {
-        const list = await api.listAssignments();
-        if (!active || list.length === 0) return;
-        const first = list[0];
-        setAssignment(first);
-        await refreshData(first.id);
-      } catch (err) {
-        if (active) {
-          setError(err instanceof Error ? err.message : "Veriler yüklenemedi.");
-        }
-      } finally {
-        if (active) setLoading(false);
+  const loadInitial = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await api.listAssignments();
+      if (list.length === 0) {
+        setAssignment(null);
+        return;
       }
+      const first = list[0];
+      setAssignment(first);
+      await refreshData(first.id);
+
+      const existingTraces = await api.listTraces({}).catch(() => []);
+      if (existingTraces.length > 0) {
+        setTraces(existingTraces);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Sunucuya bağlanılamadı. Lütfen bağlantıyı kontrol edip tekrar deneyin."
+      );
+    } finally {
+      setLoading(false);
     }
-    init();
+  }, [refreshData]);
+
+  useEffect(() => {
+    loadInitial();
     return () => {
-      active = false;
       streamCleanupRef.current?.();
     };
-  }, [refreshData]);
+  }, [loadInitial]);
+
+  // Kuyrukta veya değerlendirilen teslim varken 3 sn'de bir durumu tazele (failed/graded geçişleri için)
+  useEffect(() => {
+    if (!assignment) return;
+    const hasActive = submissions.some(
+      (s) => s.status === "queued" || s.status === "grading"
+    );
+    if (!hasActive) return;
+
+    const timer = setInterval(() => {
+      refreshData(assignment.id).catch(() => {});
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [assignment, submissions, refreshData]);
 
   function startTraceStream(params: { submissionId?: string; assignmentId?: string }) {
     streamCleanupRef.current?.();
@@ -127,16 +155,62 @@ export default function TeacherPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">
-        Hoca paneli yükleniyor...
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-sm text-slate-500">
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+        <span>Hoca paneli ve ödev verileri yükleniyor...</span>
       </div>
     );
   }
 
-  if (error || !assignment) {
+  if (error) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">
-        {error ?? "Aktif ödev bulunamadı."}
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">
+        <h2 className="font-bold">Veriler yüklenirken bir sorun oluştu</h2>
+        <p className="mt-1 text-rose-800">{error}</p>
+        <button
+          type="button"
+          onClick={loadInitial}
+          className="mt-4 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+        >
+          Tekrar Dene
+        </button>
+      </div>
+    );
+  }
+
+  if (!assignment) {
+    return (
+      <div className="space-y-4">
+        {showHowItWorks && (
+          <HowItWorksCard onDismiss={() => setShowHowItWorks(false)} />
+        )}
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+          <h2 className="text-base font-bold text-slate-900">
+            Henüz tanımlı bir ödev bulunmuyor
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
+            Veritabanı şu an boş. Demo ödevini ve örnek öğrencileri yüklemek için sunucuda{" "}
+            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-indigo-700">
+              npm run seed
+            </code>{" "}
+            çalıştırıldıktan sonra sayfayı yenileyebilirsiniz.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={loadInitial}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              Sayfayı Yenile
+            </button>
+            <Link
+              href="/about"
+              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Sistem Mimarisini İncele
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -151,6 +225,11 @@ export default function TeacherPage() {
 
   return (
     <div className="space-y-6">
+      {/* Kapatılabilir Jüri / Kullanıcı Rehberi */}
+      {showHowItWorks && (
+        <HowItWorksCard onDismiss={() => setShowHowItWorks(false)} />
+      )}
+
       {/* Ödev Özeti */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -166,13 +245,24 @@ export default function TeacherPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowRubric((prev) => !prev)}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            {showRubric ? "Rubric & Testleri Gizle" : "Rubric & Gizli Testler"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!showHowItWorks && (
+              <button
+                type="button"
+                onClick={() => setShowHowItWorks(true)}
+                className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+              >
+                Nasıl Çalışır?
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowRubric((prev) => !prev)}
+              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              {showRubric ? "Rubric & Testleri Gizle" : "Rubric & Gizli Testler"}
+            </button>
+          </div>
         </div>
 
         {showRubric && (
@@ -252,7 +342,6 @@ export default function TeacherPage() {
             )}
           </div>
 
-          {/* Onay Durumu Filtresi */}
           <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-200/70 p-1 text-xs font-semibold">
             <button
               type="button"
@@ -296,7 +385,7 @@ export default function TeacherPage() {
               ? "Onay bekleyen teslim kalmadı."
               : filter === "approved"
                 ? "Henüz onaylanmış teslim yok."
-                : "Henüz teslim bulunmuyor."}
+                : "Henüz öğrenci teslimi yok. Yukarıdaki formdan örnek kodla ilk teslimi başlatabilirsiniz."}
           </div>
         ) : (
           <div className="space-y-3">
