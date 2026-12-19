@@ -178,15 +178,19 @@ LLM sağlayıcısı: **Anthropic Claude** (resmi `@anthropic-ai/sdk`, Messages A
 
 ## Takım
 
-<!-- TODO -->
+- Bengisu Kabar — Multi-Agent & Mimari
+- Nami — VM / Docker Sandbox
+- Sarp — Next.js Arayüz & Panel
 
 ## Demo
 
-<!-- TODO -->
+- Canlı URL: http://group1.gdgoncampusyu.com
+- Hoca hesabı: `hoca` / `hoca123`
+- Öğrenci hesabı: `can` / `ogrenci123`
 
 ## Ekran Görüntüleri
 
-<!-- TODO -->
+Sunum paketindeki `assets/` klasöründe yer almaktadır.
 
 ## Güvenlik ve Kurallar
 - API anahtarları, token'lar ve sunucu bilgileri .env içinde tutulur; repoya commit edilmez.
