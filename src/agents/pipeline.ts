@@ -70,6 +70,21 @@ export function scheduleAnalyzer(assignmentId: string): void {
   analyzerTimers.set(assignmentId, timer);
 }
 
+/** Analyzer'ı debounce beklemeden hemen (arka planda) tetikler. Elle "yeniden analiz" için. */
+export function runAnalyzerNow(assignmentId: string): void {
+  runAnalyzer(assignmentId).catch((err) => {
+    writeTrace({
+      submissionId: null,
+      assignmentId,
+      agentName: "analyzer",
+      kind: "error",
+      status: "error",
+      summary: `Analyzer hatası: ${errMsg(err)}`.slice(0, 160),
+      output: { error: errMsg(err) },
+    });
+  });
+}
+
 /** Onaydan sonra Coach'u arka planda başlatır. Hemen döner. */
 export function startCoach(submissionId: string): void {
   const assignmentId = getAssignmentId(submissionId);

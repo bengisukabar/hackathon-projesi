@@ -34,6 +34,7 @@ loadEnvFile();
 const BASE_URL = process.env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4";
 const MODEL = process.env.LLM_MODEL || "glm-4.6";
 const REQUEST_TIMEOUT_MS = 90_000;
+const MAX_ATTEMPTS = 3; // 429/5xx/ağ hatalarında toplam deneme
 
 // ---------- Mesaj / tool tipleri (OpenAI wire formatı) ----------
 export interface LlmToolCall {
@@ -88,31 +89,71 @@ function safeParseArgs(text: string): Record<string, unknown> {
   }
 }
 
-async function postChat(body: unknown): Promise<unknown> {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const backoffMs = (attempt: number) => 500 * 2 ** (attempt - 1); // 500, 1000, 2000…
+
+// HTTP durumuna göre anlaşılır Türkçe mesaj.
+function friendlyMessage(status?: number): string {
+  if (status === 429) {
+    return "AI servisine ulaşılamadı: bakiye veya hız limiti sorunu (429). Lütfen Z.ai bakiyenizi/limitinizi kontrol edin.";
+  }
+  if (status != null && status >= 500) {
+    return `AI servisine ulaşılamadı: sağlayıcı geçici hatası (${status}).`;
+  }
+  if (status === 401 || status === 403) {
+    return `AI isteği reddedildi: kimlik doğrulama hatası (${status}). LLM_API_KEY'i kontrol edin.`;
+  }
+  if (status != null) return `AI isteği başarısız (${status}).`;
+  return "AI servisine ulaşılamadı: ağ hatası veya zaman aşımı.";
+}
+
+// 429/5xx ve ağ/zaman aşımı hatalarında üstel geri çekilmeyle MAX_ATTEMPTS kez dener.
+async function requestChat(body: unknown): Promise<any> {
   const apiKey = process.env.LLM_API_KEY;
   if (!apiKey) {
     throw new Error("LLM_API_KEY tanımlı değil (.env dosyasına ekleyin).");
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(`${BASE_URL}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      throw new Error(`LLM isteği başarısız (${res.status}): ${errText.slice(0, 500)}`);
+
+  let lastStatus: number | undefined;
+  let lastDetail = "";
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    let res: Response;
+    try {
+      res = await fetch(`${BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch (err) {
+      // Ağ hatası / zaman aşımı → yeniden denenebilir.
+      clearTimeout(timer);
+      lastStatus = undefined;
+      lastDetail = err instanceof Error ? err.message : String(err);
+      if (attempt < MAX_ATTEMPTS) {
+        await sleep(backoffMs(attempt));
+        continue;
+      }
+      break;
     }
-    return res.json();
-  } finally {
     clearTimeout(timer);
+
+    if (res.ok) return res.json();
+
+    lastStatus = res.status;
+    lastDetail = (await res.text().catch(() => "")).slice(0, 300);
+    const retriable = res.status === 429 || res.status >= 500;
+    if (retriable && attempt < MAX_ATTEMPTS) {
+      await sleep(backoffMs(attempt));
+      continue;
+    }
+    break; // kalıcı hata veya deneme bitti
   }
+
+  throw new Error(friendlyMessage(lastStatus) + (lastDetail ? ` Ayrıntı: ${lastDetail}` : ""));
 }
 
 export const llm = {
@@ -134,15 +175,7 @@ export const llm = {
       body.tool_choice = "auto";
     }
 
-    // Geçici hatalarda bir kez yeniden dene.
-    let data: any;
-    try {
-      data = await postChat(body);
-    } catch (err) {
-      data = await postChat(body).catch(() => {
-        throw err;
-      });
-    }
+    const data: any = await requestChat(body);
 
     const message = data?.choices?.[0]?.message ?? {};
     const rawToolCalls: LlmToolCall[] = Array.isArray(message.tool_calls)

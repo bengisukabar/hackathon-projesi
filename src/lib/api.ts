@@ -63,6 +63,22 @@ export const api = {
     return http(`/api/submissions/${id}`);
   },
 
+  /** Başarısız teslimi yeniden değerlendirme kuyruğuna alır. */
+  async retrySubmission(id: string): Promise<{ submission: Submission }> {
+    if (USE_MOCK) {
+      await delay();
+      const s = mock.mockSubmissions.find((x) => x.id === id)!;
+      return { submission: { ...s, status: "grading" } };
+    }
+    return http(`/api/submissions/${id}/retry`, { method: "POST" });
+  },
+
+  /** Analyzer'ı elle yeniden tetikler. */
+  async reanalyze(assignmentId: string): Promise<{ ok: true }> {
+    if (USE_MOCK) return delay().then(() => ({ ok: true as const }));
+    return http(`/api/assignments/${assignmentId}/reanalyze`, { method: "POST" });
+  },
+
   async approve(id: string, body: ApproveBody): Promise<{ submission: Submission }> {
     if (USE_MOCK) {
       await delay();
