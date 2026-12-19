@@ -90,6 +90,20 @@ export async function runAgent(opts: RunAgentOptions): Promise<unknown> {
   for (let step = 0; step < maxSteps; step++) {
     const resp = await llm.chat({ system, messages, tools });
 
+    // Yanıt token sınırına takıldıysa çıktı (çoğunlukla tool JSON'u) yarıda
+    // kesilmiş olur; sessizce boş kaydetmek yerine açıkça hata ver.
+    if (resp.stopReason === "max_tokens") {
+      writeTrace({
+        ...base,
+        kind: "error",
+        status: "error",
+        summary: "Yanıt token sınırına (max_tokens) takıldı; çıktı yarıda kesildi.",
+      });
+      throw new Error(
+        `Agent '${agentName}' yanıtı max_tokens sınırına takıldı; MAX_TOKENS artırılmalı.`,
+      );
+    }
+
     if (resp.text && resp.text.trim()) {
       writeTrace({
         ...base,

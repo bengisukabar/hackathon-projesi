@@ -35,7 +35,10 @@ export function loadEnvFile(): void {
 loadEnvFile();
 
 const MODEL = process.env.LLM_MODEL || "claude-haiku-5-5";
-const MAX_TOKENS = 1024; // bütçe koruması: yanıt başına üst sınır
+// Yanıt başına üst sınır. Bu bir tavan, harcama değil: model ne kadar yazarsa
+// o kadar ödenir. Analyzer/Coach tek JSON'da çok alan ürettiğinden 1024 çok düşüktü
+// (JSON yarıda kesilip boş geliyordu); 4096 güvenli pay bırakır.
+const MAX_TOKENS = 4096;
 const MAX_RETRIES = 2; // 429/529/5xx'te en fazla 2 yeniden deneme (SDK üstel backoff)
 
 // ---------- Mesaj / tool tipleri (nötr, OpenAI-benzeri wire formatı) ----------
@@ -71,6 +74,7 @@ export interface ParsedToolCall {
 export interface LlmResult {
   text: string;
   toolCalls: ParsedToolCall[];
+  stopReason: string | null; // "end_turn" | "tool_use" | "max_tokens" | ...
   raw: unknown;
 }
 
@@ -242,6 +246,7 @@ export const llm = {
     return {
       text,
       toolCalls,
+      stopReason: response.stop_reason ?? null,
       raw: { tool_calls: rawToolCalls.length > 0 ? rawToolCalls : undefined },
     };
   },
