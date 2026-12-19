@@ -123,6 +123,19 @@ export default function TeacherPage() {
     startTraceStream({ submissionId: submission.id, assignmentId: body.assignmentId });
   }
 
+  async function handleRetry(id: string) {
+    const { submission } = await api.retrySubmission(id);
+    setSubmissions((prev) => prev.map((s) => (s.id === id ? submission : s)));
+    startTraceStream({ submissionId: id, assignmentId: submission.assignmentId });
+  }
+
+  async function handleReanalyze() {
+    if (!assignment) return;
+    await api.reanalyze(assignment.id);
+    await refreshData(assignment.id);
+    startTraceStream({ assignmentId: assignment.id });
+  }
+
   async function handleApprove(id: string, body: ApproveBody) {
     const { submission } = await api.approve(id, body);
     setSubmissions((prev) => prev.map((s) => (s.id === id ? submission : s)));
@@ -324,7 +337,7 @@ export default function TeacherPage() {
 
       {/* Sınıf Özeti + Sonraki Dersin İlk 10 Dakikası */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <ClassSummary analysis={analysis} />
+        <ClassSummary analysis={analysis} onReanalyze={handleReanalyze} />
         <NextLessonCard nextLesson={analysis?.nextLesson ?? null} />
       </div>
 
@@ -395,6 +408,7 @@ export default function TeacherPage() {
                 submission={sub}
                 highlighted={activeFlag?.submissionIds.includes(sub.id) ?? false}
                 onApprove={handleApprove}
+                onRetry={handleRetry}
               />
             ))}
           </div>

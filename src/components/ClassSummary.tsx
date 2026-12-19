@@ -1,23 +1,28 @@
 "use client";
 
+import { useState } from "react";
 import type { ClassAnalysis } from "@/lib/types";
 
 interface ClassSummaryProps {
   analysis: ClassAnalysis | null;
+  onReanalyze?: () => Promise<void>;
 }
 
-export function ClassSummary({ analysis }: ClassSummaryProps) {
-  if (!analysis) {
-    return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-bold text-slate-900 sm:text-base">
-          Sınıf Özeti &amp; Hata Kümeleri
-        </h2>
-        <p className="mt-2 text-xs text-slate-500">
-          Henüz sınıf analizi oluşmadı. İlk teslim değerlendirildiğinde Analyzer Agent burayı doldurur.
-        </p>
-      </section>
-    );
+export function ClassSummary({ analysis, onReanalyze }: ClassSummaryProps) {
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleReanalyze() {
+    if (!onReanalyze) return;
+    setError(null);
+    setRefreshing(true);
+    try {
+      await onReanalyze();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Analiz yenilenemedi.");
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   return (
@@ -27,73 +32,94 @@ export function ClassSummary({ analysis }: ClassSummaryProps) {
           <h2 className="text-sm font-bold text-slate-900 sm:text-base">
             Sınıf Özeti &amp; Hata Kümeleri
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
-            {analysis.summary}
+          <p className="text-xs text-slate-500">
+            Analyzer Agent&apos;ın sınıf geneli puan ve hata dağılımı.
           </p>
         </div>
 
-        <div className="flex gap-2">
-          <div className="rounded-xl bg-slate-50 px-3 py-2 text-center ring-1 ring-slate-200">
-            <div className="text-[11px] font-medium text-slate-500">Teslim</div>
-            <div className="text-lg font-bold text-slate-900">
-              {analysis.submissionCount}
+        <div className="flex items-center gap-2">
+          {analysis && (
+            <div className="flex items-center gap-2 text-xs">
+              <div className="rounded-xl bg-slate-100 px-3 py-1.5 text-center">
+                <div className="text-[10px] font-semibold text-slate-500">
+                  Teslim
+                </div>
+                <div className="font-bold text-slate-900">
+                  {analysis.submissionCount}
+                </div>
+              </div>
+              <div className="rounded-xl bg-indigo-50 px-3 py-1.5 text-center">
+                <div className="text-[10px] font-semibold text-indigo-600">
+                  Ortalama
+                </div>
+                <div className="font-bold text-indigo-900">
+                  {analysis.averageScore}
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="rounded-xl bg-indigo-50 px-3 py-2 text-center ring-1 ring-indigo-200">
-            <div className="text-[11px] font-medium text-indigo-700">Ortalama</div>
-            <div className="text-lg font-bold text-indigo-700">
-              {Math.round(analysis.averageScore)}
-            </div>
-          </div>
+          )}
+
+          {onReanalyze && (
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={handleReanalyze}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+            >
+              {refreshing && (
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+              )}
+              {refreshing ? "Yenileniyor..." : "Analizi yenile"}
+            </button>
+          )}
         </div>
       </div>
 
-      {analysis.clusters.length > 0 && (
-        <div className="mt-4 space-y-3">
-          {analysis.clusters.map((cluster) => {
-            const pct = Math.round(cluster.ratio * 100);
-            return (
-              <div
-                key={cluster.tag}
-                className="rounded-xl border border-slate-100 bg-slate-50/70 p-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900 sm:text-sm">
-                      {cluster.label}
-                    </span>
-                    <code className="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
-                      {cluster.tag}
-                    </code>
-                  </div>
-                  <span className="text-xs font-semibold text-indigo-700">
-                    {cluster.count} öğrenci (%{pct})
-                  </span>
-                </div>
+      {error && (
+        <div className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 ring-1 ring-rose-200">
+          {error}
+        </div>
+      )}
 
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                  <div
-                    className="h-full rounded-full bg-indigo-500 transition-all"
-                    style={{ width: `${Math.min(100, Math.max(4, pct))}%` }}
-                  />
-                </div>
+      {!analysis ? (
+        <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-xs text-slate-500 sm:text-sm">
+          Henüz sınıf analizi oluşturulmadı.
+        </p>
+      ) : (
+        <div className="mt-4 space-y-4">
+          <p className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200 sm:text-sm">
+            {analysis.summary}
+          </p>
 
-                <p className="mt-2 text-xs text-slate-600">{cluster.description}</p>
-                {cluster.students.length > 0 && (
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {cluster.students.map((name) => (
-                      <span
-                        key={name}
-                        className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200"
-                      >
-                        {name}
+          {analysis.clusters.length > 0 && (
+            <div className="space-y-2">
+              {analysis.clusters.map((cluster) => (
+                <div
+                  key={cluster.tag}
+                  className="rounded-xl border border-slate-200 p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <code className="rounded bg-rose-50 px-2 py-0.5 font-mono text-xs font-bold text-rose-700 ring-1 ring-rose-200">
+                        {cluster.tag}
+                      </code>
+                      <span className="text-xs font-bold text-slate-900">
+                        {cluster.label}
                       </span>
-                    ))}
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                      {cluster.count} öğrenci
+                    </span>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                  {cluster.students.length > 0 && (
+                    <p className="mt-1.5 text-xs text-slate-600">
+                      Öğrenciler: {cluster.students.join(", ")}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>

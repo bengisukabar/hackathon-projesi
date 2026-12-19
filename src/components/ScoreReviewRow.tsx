@@ -8,6 +8,7 @@ interface ScoreReviewRowProps {
   submission: Submission;
   highlighted?: boolean;
   onApprove: (id: string, body: ApproveBody) => Promise<void>;
+  onRetry?: (id: string) => Promise<void>;
 }
 
 const STATUS_BADGE: Record<Submission["status"], { label: string; cls: string }> = {
@@ -21,6 +22,7 @@ export function ScoreReviewRow({
   submission,
   highlighted = false,
   onApprove,
+  onRetry,
 }: ScoreReviewRowProps) {
   const [expanded, setExpanded] = useState(false);
   const [scoreInput, setScoreInput] = useState<string>(
@@ -28,6 +30,7 @@ export function ScoreReviewRow({
   );
   const [teacherNote, setTeacherNote] = useState(submission.teacherNote ?? "");
   const [approving, setApproving] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,6 +78,19 @@ export function ScoreReviewRow({
     }
   }
 
+  async function handleRetry() {
+    if (!onRetry) return;
+    setError(null);
+    setRetrying(true);
+    try {
+      await onRetry(submission.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Yeniden deneme başlatılamadı.");
+    } finally {
+      setRetrying(false);
+    }
+  }
+
   return (
     <div
       className={`rounded-2xl border bg-white transition ${
@@ -117,7 +133,7 @@ export function ScoreReviewRow({
           {isFailed && (
             <p className="mt-1.5 text-xs text-rose-700">
               Değerlendirme tamamlanamadı. Hata detayını yukarıdaki{" "}
-              <span className="font-semibold">Canlı Agent İzleri</span> panelinden görebilirsiniz.
+              <span className="font-semibold">Canlı Agent İzleri</span> panelinden görebilir veya yeniden deneyebilirsiniz.
             </p>
           )}
 
@@ -125,6 +141,10 @@ export function ScoreReviewRow({
             <p className="mt-1.5 text-xs text-indigo-700">
               Grader Agent kodu sandbox&apos;ta test edip kriterlere göre puanlıyor...
             </p>
+          )}
+
+          {error && (
+            <p className="mt-1.5 text-xs font-medium text-rose-600">{error}</p>
           )}
 
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -158,6 +178,19 @@ export function ScoreReviewRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isFailed && onRetry && (
+            <button
+              type="button"
+              disabled={retrying}
+              onClick={handleRetry}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-60"
+            >
+              {retrying && (
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              )}
+              {retrying ? "Başlatılıyor..." : "Tekrar dene"}
+            </button>
+          )}
           <Link
             href={`/student?id=${submission.id}`}
             className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
@@ -187,8 +220,8 @@ export function ScoreReviewRow({
                 Değerlendirme Hatası (status: failed)
               </div>
               <p className="mt-1">
-                Grader Agent bu teslimi işlerken bir hata ile karşılaştı (örneğin LLM API erişimi veya sandbox zaman aşımı). Adım adım hata kaydını yukarıdaki{" "}
-                <strong>Canlı Agent İzleri</strong> panelinden inceleyebilirsiniz.
+                Grader Agent bu teslimi işlerken bir hata ile karşılaştı. Adım adım hata kaydını yukarıdaki{" "}
+                <strong>Canlı Agent İzleri</strong> panelinden inceleyebilir veya <strong>Tekrar dene</strong> butonuyla pipeline&apos;ı yeniden tetikleyebilirsiniz.
               </p>
             </div>
           )}
@@ -200,7 +233,6 @@ export function ScoreReviewRow({
             </p>
           )}
 
-          {/* Kriter Bazlı Puanlar ve Kanıtlar */}
           {submission.breakdown && submission.breakdown.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
@@ -252,7 +284,6 @@ export function ScoreReviewRow({
             </div>
           )}
 
-          {/* Kod ve Başarısız Testler */}
           <div className="grid gap-3 lg:grid-cols-2">
             {submission.code && (
               <div>
@@ -291,7 +322,6 @@ export function ScoreReviewRow({
             )}
           </div>
 
-          {/* Human-in-the-Loop Onay Formu */}
           {canApprove && (
             <div className="rounded-xl border border-indigo-200 bg-white p-3.5">
               <div className="grid gap-3 sm:grid-cols-[120px_1fr_auto] sm:items-end">
