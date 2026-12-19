@@ -1,6 +1,22 @@
 // API sözleşmesi — UI (Kişi B) ve backend (Kişi A) bu tiplere göre çalışır.
 // Değişiklik gerekirse ikiniz birlikte karar verip bu dosyayı güncelleyin.
 
+// ---------- Kullanıcı / oturum ----------
+export type Role = "teacher" | "student";
+
+export interface SessionUser {
+  id: string;
+  username: string;
+  role: Role;
+  displayName: string;
+  studentName?: string; // yalnızca öğrenci: teslimlerini eşlemek için (submission.studentName)
+}
+
+export interface LoginBody {
+  username: string;
+  password: string;
+}
+
 // ---------- Ödev ----------
 export interface RubricItem {
   criterion: string;
@@ -163,6 +179,15 @@ export interface ApproveBody {
 
 /*
 ENDPOINT'LER (Kişi A uygular)
+
+-- Oturum (herkese açık) --
+POST /api/auth/login                        body: LoginBody -> { user: SessionUser }
+                                            (IP başına dakikada 10 deneme, httpOnly JWT cookie kurar)
+POST /api/auth/logout                       -> { ok: true }   (cookie siler)
+GET  /api/auth/me                           -> SessionUser | null   (null = giriş yok)
+
+-- Öğrenci (giriş yapan öğrencinin kendi verisi) --
+GET  /api/me/submissions                    -> Submission[]
 
 GET  /api/assignments                       -> Assignment[]
 GET  /api/assignments/:id                   -> Assignment

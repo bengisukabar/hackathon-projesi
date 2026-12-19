@@ -1,11 +1,19 @@
 // SADECE GELİŞTİRME İÇİN. Production'da asla kullanılmaz (bkz. api.ts: NEXT_PUBLIC_USE_MOCK).
 // Sabit/sahte AI yanıtı puan kaybettirir — canlı sitede bu dosya devre dışı olmalı.
 import type {
-  Assignment, Submission, ClassAnalysis, CoachFeedback, TraceEvent,
+  Assignment, Submission, ClassAnalysis, CoachFeedback, TraceEvent, SessionUser,
 } from "./types";
 
 const now = () => new Date().toISOString();
 export const MOCK_ASSIGNMENT_ID = "asg_fib";
+
+// Geliştirmede api.me() için sahte oturum (varsayılan: hoca).
+export const mockSessionUser: SessionUser = {
+  id: "user_hoca",
+  username: "hoca",
+  role: "teacher",
+  displayName: "Demo Hoca",
+};
 
 export const mockAssignment: Assignment = {
   id: MOCK_ASSIGNMENT_ID,

@@ -3,7 +3,7 @@
 // Sunucuda bu değişken TANIMLANMAZ → her zaman gerçek API.
 import type {
   Assignment, Submission, ClassAnalysis, CoachFeedback, TraceEvent,
-  CreateSubmissionBody, ApproveBody,
+  CreateSubmissionBody, ApproveBody, SessionUser, LoginBody,
 } from "./types";
 import * as mock from "./mock";
 
@@ -24,6 +24,38 @@ async function http<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  // ---------- Oturum ----------
+  async login(body: LoginBody): Promise<{ user: SessionUser }> {
+    if (USE_MOCK) return delay().then(() => ({ user: mock.mockSessionUser }));
+    return http("/api/auth/login", { method: "POST", body: JSON.stringify(body) });
+  },
+
+  async logout(): Promise<{ ok: true }> {
+    if (USE_MOCK) return delay().then(() => ({ ok: true as const }));
+    return http("/api/auth/logout", { method: "POST" });
+  },
+
+  /** Giriş yoksa null döner (hata fırlatmaz). */
+  async me(): Promise<SessionUser | null> {
+    if (USE_MOCK) return delay().then(() => mock.mockSessionUser);
+    const res = await fetch("/api/auth/me", {
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+    });
+    if (res.status === 401) return null;
+    if (!res.ok) {
+      const b = await res.json().catch(() => ({}));
+      throw new Error(b.error ?? `İstek başarısız (${res.status})`);
+    }
+    return res.json() as Promise<SessionUser | null>;
+  },
+
+  /** Giriş yapan öğrencinin kendi teslimleri. */
+  async mySubmissions(): Promise<Submission[]> {
+    if (USE_MOCK) return delay().then(() => mock.mockSubmissions);
+    return http("/api/me/submissions");
+  },
+
   async listAssignments(): Promise<Assignment[]> {
     if (USE_MOCK) return delay().then(() => [mock.mockAssignment]);
     return http("/api/assignments");
