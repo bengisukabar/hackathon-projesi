@@ -82,6 +82,10 @@ Sözleşmenin tek doğru kaynağı `src/lib/types.ts`'tir. UI veriye yalnızca `
 
 | Metot | Yol | Açıklama |
 |---|---|---|
+| POST | `/api/auth/login` | Giriş (rate limit 10/dk); httpOnly JWT cookie kurar |
+| POST | `/api/auth/logout` | Çıkış (cookie siler) |
+| GET | `/api/auth/me` | Oturumdaki kullanıcı (`null` = giriş yok) |
+| GET | `/api/me/submissions` | Giriş yapan öğrencinin kendi teslimleri |
 | GET | `/api/assignments` · `/api/assignments/:id` | Ödev(ler) |
 | GET | `/api/assignments/:id/submissions` | Teslimler |
 | GET | `/api/assignments/:id/analysis` | Sınıf analizi |
@@ -114,8 +118,12 @@ Sözleşmenin tek doğru kaynağı `src/lib/types.ts`'tir. UI veriye yalnızca `
 - **SQLite dosyası repo dışında:** `data/app.db` versiyonlanmaz; `.gitignore` içinde `data/` ve `*.db` hariç tutulur.
 - **Sırlar yalnızca `.env`'de:** `.env` commit edilmez; LLM anahtarı hiçbir yanıtta (`/api/health` dahil) döndürülmez. Git geçmişi tarandı — sızıntı yok.
 
-### Bilinçli tasarım kararları
-- **Giriş ekranı yok:** Jürinin ön incelemede vakit kaybetmemesi için bilinçli bir demo kararıdır. Üretimde hoca hesabı (kimlik doğrulama) ve öğrenci başına token planlanmıştır.
+### Kimlik doğrulama (rol tabanlı giriş)
+- **Oturum:** `jose` ile imzalı JWT (HS256), **httpOnly** cookie içinde; `SameSite=Lax`, 8 saat ömür. İmza anahtarı `SESSION_SECRET` ortam değişkeninden okunur (en az 16 karakter).
+- **Şifreler:** `bcryptjs` ile hash'lenir; düz şifre hiçbir yerde saklanmaz. Hatalı girişte kullanıcı adı/şifre ayrımı yapılmaz (kullanıcı sızdırma önlenir); giriş uç noktası IP başına dakikada 10 denemeyle sınırlıdır.
+- **Yetki:** Hoca uç noktaları (teslim listesi, analiz, onay, retry, reanalyze, flag/resolve, trace'ler) yalnızca `teacher` rolüne açıktır; öğrenci yalnızca **kendi** teslimini ve koç geri bildirimini görür (`student_name` eşleşmesi), aksi halde 403. Giriş yoksa 401.
+- **Sayfa koruması:** `src/middleware.ts` (Edge, DB'siz) `/teacher`'ı hoca olmayanlara, `/student`'ı giriş yapmayanlara kapatır ve `/login`'e yönlendirir (hoca öğrenci paneline girebilir).
+- **`secure=false` (bilinçli):** Sunucu HTTP üzerinden yayınlandığı için oturum cookie'si `Secure` bayrağı olmadan gönderilir. **Üretimde** HTTPS arkasında bu bayrak `true` yapılmalıdır (`src/lib/auth.ts`).
 - **HTTP ile yayın:** Hackathon rehberinde HTTP yeterli belirtildiği için TLS kurulmadı. Üretimde nginx üzerinde HTTPS (Let's Encrypt) eklenir.
 
 ---
@@ -125,22 +133,39 @@ Sözleşmenin tek doğru kaynağı `src/lib/types.ts`'tir. UI veriye yalnızca `
 ### Geliştirme (local)
 ```bash
 npm install
-cp .env.example .env        # ANTHROPIC_API_KEY değerini doldurun (Anthropic Claude)
+cp .env.example .env        # ANTHROPIC_API_KEY + SESSION_SECRET değerlerini doldurun
 npm run test:llm            # LLM bağlantısını doğrula (tool-calling)
+npm run seed:users          # demo giriş hesaplarını ekle (sadece users tablosu)
 npm run dev                 # http://localhost:3000
 ```
+`SESSION_SECRET` için rastgele uzun bir değer kullanın: `openssl rand -hex 32`.
 UI geliştirmesi için `.env.local` içine `NEXT_PUBLIC_USE_MOCK=1` yazılabilir (mock veri). **Sunucuda bu değişken tanımlanmaz.**
 
 ### Sunucu (Ubuntu VM)
 ```bash
 sudo bash deploy/setup-vm.sh                   # Node 24, Docker, nginx, pm2, ufw
 docker build -t grader-python ./sandbox        # sandbox imajı
-cp .env.example .env && nano .env              # ANTHROPIC_API_KEY
+cp .env.example .env && nano .env              # ANTHROPIC_API_KEY + SESSION_SECRET
 npm ci && npm run build
 npm run seed                                   # demo ödev + 5 öğrenci (gerçek pipeline)
+npm run seed:users                             # demo giriş hesapları (sadece users tablosu)
 pm2 start npm --name app -- start && pm2 save
 ```
-Seed tekrar çalıştırılabilir; `npm run seed -- --reset` DB'yi temizleyip baştan kurar. Sağlık için `GET /api/health`.
+Seed tekrar çalıştırılabilir; `npm run seed -- --reset` DB'yi temizleyip baştan kurar. `npm run seed:users` yalnızca `users` tablosuna dokunur ve tekrar çalıştırılabilir (diğer verilere ve LLM'e dokunmaz). Sağlık için `GET /api/health`.
+
+### Test hesapları
+`npm run seed:users` aşağıdaki demo hesaplarını oluşturur. Öğrenci hesaplarındaki `student_name`, `npm run seed` ile eklenen teslimlerin öğrenci adlarıyla birebir eşleşir; böylece her öğrenci yalnızca kendi teslimini görür.
+
+| Rol | Kullanıcı adı | Şifre |
+|---|---|---|
+| Hoca | `hoca` | `hoca123` |
+| Öğrenci (Ayşe) | `ayse` | `ogrenci123` |
+| Öğrenci (Mehmet) | `mehmet` | `ogrenci123` |
+| Öğrenci (Zeynep) | `zeynep` | `ogrenci123` |
+| Öğrenci (Can) | `can` | `ogrenci123` |
+| Öğrenci (Elif) | `elif` | `ogrenci123` |
+
+> Bunlar yalnızca demo parolalarıdır; üretimde değiştirilmelidir.
 
 ---
 

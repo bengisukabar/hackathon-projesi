@@ -1,4 +1,5 @@
 import { db, rowToTrace } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
 import type { TraceEvent } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -9,7 +10,11 @@ const PING_EVERY = 20; // ~10 sn'de bir yorum satırı (bağlantıyı canlı tut
 
 // Canlı agent izleri (SSE). agent_traces'ten yeni satırları 500 ms'de bir gönderir.
 // Filtre: submissionId verilirse ona göre; yoksa assignmentId'ye göre (analyzer trace'leri dahil).
+// EventSource same-origin cookie gönderdiği için oturum doğrulaması burada da çalışır.
 export async function GET(req: Request) {
+  const auth = await requireRole(req, "teacher");
+  if (auth instanceof Response) return auth;
+
   const url = new URL(req.url);
   const submissionId = url.searchParams.get("submissionId");
   const assignmentId = url.searchParams.get("assignmentId");

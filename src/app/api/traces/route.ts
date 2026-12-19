@@ -1,10 +1,14 @@
 import { db, rowToTrace } from "@/lib/db";
 import { json } from "@/lib/http";
+import { requireRole } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  const auth = await requireRole(req, "teacher");
+  if (auth instanceof Response) return auth;
+
   const url = new URL(req.url);
   const submissionId = url.searchParams.get("submissionId");
   const agent = url.searchParams.get("agent");

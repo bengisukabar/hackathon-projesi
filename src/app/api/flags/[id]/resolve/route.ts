@@ -1,5 +1,6 @@
 import { db, fromJson, toJson } from "@/lib/db";
 import { json } from "@/lib/http";
+import { requireRole } from "@/lib/auth";
 import type { ClassAnalysis } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -7,7 +8,10 @@ export const dynamic = "force-dynamic";
 
 // Flag'ler class_analysis.data JSON'u içinde yaşar. İlgili flag'i resolved=true yapar.
 // Analyzer yeniden çalıştığında resolved flag'leri (aynı set) yeniden açmaz.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: { id: string } }) {
+  const auth = await requireRole(req, "teacher");
+  if (auth instanceof Response) return auth;
+
   const flagId = params.id;
   const row = db
     .prepare("SELECT * FROM class_analysis WHERE data LIKE ? ORDER BY id DESC LIMIT 1")

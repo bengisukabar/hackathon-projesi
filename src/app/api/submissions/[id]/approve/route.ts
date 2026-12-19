@@ -1,12 +1,16 @@
 import { db, rowToSubmission } from "@/lib/db";
 import { json, errorJson } from "@/lib/http";
 import { startCoach } from "@/agents/pipeline";
+import { requireRole } from "@/lib/auth";
 import type { ApproveBody } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
+  const auth = await requireRole(req, "teacher");
+  if (auth instanceof Response) return auth;
+
   const row = db.prepare("SELECT * FROM submissions WHERE id = ?").get(params.id);
   if (!row) return errorJson("Teslim bulunamadı.", 404);
   const submission = rowToSubmission(row as any);

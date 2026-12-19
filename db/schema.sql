@@ -3,6 +3,15 @@
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 
+CREATE TABLE IF NOT EXISTS users (
+  id            TEXT PRIMARY KEY,
+  username      TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,          -- bcrypt hash
+  role          TEXT NOT NULL CHECK (role IN ('teacher','student')),
+  display_name  TEXT NOT NULL,
+  student_name  TEXT                    -- yalnızca öğrenci: submissions.student_name ile eşleşir
+);
+
 CREATE TABLE IF NOT EXISTS assignments (
   id           TEXT PRIMARY KEY,
   title        TEXT NOT NULL,

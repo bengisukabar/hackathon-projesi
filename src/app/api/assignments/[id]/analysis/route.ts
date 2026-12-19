@@ -1,11 +1,15 @@
 import { db, rowToAnalysis } from "@/lib/db";
 import { json } from "@/lib/http";
+import { requireRole } from "@/lib/auth";
 import type { ClassAnalysis } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, { params }: { params: { id: string } }) {
+  const auth = await requireRole(req, "teacher");
+  if (auth instanceof Response) return auth;
+
   const row = db
     .prepare("SELECT * FROM class_analysis WHERE assignment_id = ? ORDER BY id DESC LIMIT 1")
     .get(params.id);

@@ -3,6 +3,7 @@ import { db, rowToSubmission } from "@/lib/db";
 import { json, errorJson, getClientIp, rateLimit } from "@/lib/http";
 import { isAllowedRepoUrl } from "@/lib/git";
 import { enqueueGrading } from "@/agents/pipeline";
+import { requireRole } from "@/lib/auth";
 import type { CreateSubmissionBody } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -12,6 +13,10 @@ const MAX_NAME = 60;
 const MAX_CODE_BYTES = 50 * 1024;
 
 export async function POST(req: Request) {
+  // Yalnızca hoca yeni teslim değerlendirebilir.
+  const auth = await requireRole(req, "teacher");
+  if (auth instanceof Response) return auth;
+
   // Rate limit: IP başına dakikada 10 teslim.
   const ip = getClientIp(req);
   if (!rateLimit(ip, 10, 60_000)) {

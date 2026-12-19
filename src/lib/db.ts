@@ -42,6 +42,21 @@ export function fromJson<T>(text: string | null | undefined, fallback: T): T {
   }
 }
 
+// ---------- Kullanıcılar ----------
+export interface UserRow {
+  id: string;
+  username: string;
+  password_hash: string;
+  role: "teacher" | "student";
+  display_name: string;
+  student_name: string | null;
+}
+
+/** Kullanıcıyı kullanıcı adına göre getirir (password_hash dahil; sadece sunucuda kullanılır). */
+export function getUserByUsername(username: string): UserRow | undefined {
+  return db.prepare("SELECT * FROM users WHERE username = ?").get(username) as UserRow | undefined;
+}
+
 // ---------- Satır eşleyiciler (snake_case DB -> camelCase tip) ----------
 interface AssignmentRow {
   id: string; title: string; description: string;
