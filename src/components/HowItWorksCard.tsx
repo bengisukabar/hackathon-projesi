@@ -6,79 +6,53 @@ interface HowItWorksCardProps {
   onDismiss: () => void;
 }
 
-const STEPS = [
-  {
-    num: "1",
-    title: "Teslim Ekle",
-    desc: "Öğrenci kodunu yapıştırın (tek tıkla örnek kod doldurulabilir) veya GitHub repo URL'si girin.",
-    color: "bg-indigo-600",
-  },
-  {
-    num: "2",
-    title: "Agent'lar Değerlendirir",
-    desc: "Grader kodu izole Docker sandbox'ta test edip kanıtlı puanlar; Analyzer sınıfı tarayıp tutarlılık uyarısı ve ilk 10 dakika planı çıkarır.",
-    color: "bg-amber-500",
-  },
-  {
-    num: "3",
-    title: "Onayla, Koç Devreye Girer",
-    desc: "AI notu doğrudan gitmez. Hoca puanı onaylar veya düzeltir; Coach sadece onaydan sonra öğrenciye Socratic ipuçları üretir.",
-    color: "bg-emerald-600",
-  },
+const FLOW = [
+  { label: "Teslim", note: "kod veya repo" },
+  { label: "Grader", note: "sandbox testi + kanıtlı puan", accent: "text-grader" },
+  { label: "Analyzer", note: "tutarlılık + İlk 10 dakika", accent: "text-analyzer" },
+  { label: "Hoca onayı", note: "puanı onaylar / düzeltir" },
+  { label: "Coach", note: "Socratic ipuçları", accent: "text-coach" },
 ];
 
 export function HowItWorksCard({ onDismiss }: HowItWorksCardProps) {
   return (
-    <section className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/90 via-white to-emerald-50/70 p-4 shadow-sm sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-lg bg-indigo-600 px-2.5 py-0.5 text-xs font-bold text-white">
-            Nasıl Çalışır?
+    <section className="rounded-md border border-stone-300 bg-surface px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-stone-500">
+            Nasıl çalışır
           </span>
-          <span className="text-xs font-medium text-slate-600">
-            3 Adımda Multi-Agent Değerlendirme Akışı
-          </span>
+          {FLOW.map((step, i) => (
+            <span key={step.label} className="inline-flex items-center gap-2">
+              {i > 0 && <span className="text-stone-400">→</span>}
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className={`font-semibold ${step.accent ?? "text-stone-900"}`}>
+                  {step.label}
+                </span>
+                <span className="hidden text-xs text-stone-500 md:inline">
+                  {step.note}
+                </span>
+              </span>
+            </span>
+          ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4 text-xs">
           <Link
             href="/about"
-            className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
+            className="font-medium text-ink underline-offset-4 hover:underline"
           >
-            Mimari Diyagram →
+            Mimari diyagram
           </Link>
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Nasıl çalışır kartını kapat"
-            className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
+            aria-label="Nasıl çalışır satırını gizle"
+            className="font-medium text-stone-500 hover:text-stone-900"
           >
-            Gizle ✕
+            Gizle
           </button>
         </div>
-      </div>
-
-      <div className="mt-3.5 grid gap-3 md:grid-cols-3">
-        {STEPS.map((step) => (
-          <div
-            key={step.num}
-            className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white/90 p-3"
-          >
-            <span
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${step.color}`}
-            >
-              {step.num}
-            </span>
-            <div>
-              <h3 className="text-xs font-bold text-slate-900 sm:text-sm">
-                {step.title}
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                {step.desc}
-              </p>
-            </div>
-          </div>
-        ))}
       </div>
     </section>
   );

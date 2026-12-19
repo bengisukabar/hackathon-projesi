@@ -9,36 +9,20 @@ interface TracePanelProps {
   onClear?: () => void;
 }
 
-const AGENT_META: Record<
-  AgentName,
-  { label: string; badge: string; dot: string; border: string }
-> = {
-  grader: {
-    label: "Grader",
-    badge: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-    dot: "bg-indigo-500",
-    border: "border-l-indigo-500",
-  },
-  analyzer: {
-    label: "Analyzer",
-    badge: "bg-amber-50 text-amber-800 ring-amber-200",
-    dot: "bg-amber-500",
-    border: "border-l-amber-500",
-  },
-  coach: {
-    label: "Coach",
-    badge: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    dot: "bg-emerald-500",
-    border: "border-l-emerald-500",
-  },
+// Agent etiketleri — koyu terminal zemininde okunur açık tonlar.
+const AGENT_META: Record<AgentName, { label: string; cls: string; dot: string }> = {
+  grader: { label: "grader", cls: "text-[#8FABEA]", dot: "bg-[#8FABEA]" },
+  analyzer: { label: "analyzer", cls: "text-[#DBA85A]", dot: "bg-[#DBA85A]" },
+  coach: { label: "coach", cls: "text-[#72BE92]", dot: "bg-[#72BE92]" },
 };
 
-const KIND_ICON: Record<TraceEvent["kind"], string> = {
-  thought: "💭",
-  tool_call: "⚙️",
-  tool_result: "📦",
-  final: "✅",
-  error: "⚠️",
+// Olay türü işaretçileri (emoji yerine mono glyph).
+const KIND_MARK: Record<TraceEvent["kind"], string> = {
+  thought: "~",
+  tool_call: "▸",
+  tool_result: "◂",
+  final: "■",
+  error: "!",
 };
 
 function formatTime(iso: string) {
@@ -49,7 +33,7 @@ function formatTime(iso: string) {
       second: "2-digit",
     });
   } catch {
-    return "";
+    return "--:--:--";
   }
 }
 
@@ -64,139 +48,129 @@ export function TracePanel({ traces, isLive, onClear }: TracePanelProps) {
   }, [traces.length]);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
+    <section className="overflow-hidden rounded-md border border-term-line bg-term font-mono text-stone-100">
+      {/* Terminal başlık çubuğu */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-term-line px-4 py-2.5">
         <div className="flex items-center gap-2.5">
-          <span className="relative flex h-2.5 w-2.5">
+          <span className="relative flex h-2 w-2">
             {isLive && (
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
             )}
             <span
-              className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                isLive ? "bg-emerald-500" : "bg-slate-300"
+              className={`relative inline-flex h-2 w-2 rounded-full ${
+                isLive ? "bg-emerald-400" : "bg-stone-600"
               }`}
             />
           </span>
-          <h2 className="text-sm font-bold text-slate-900 sm:text-base">
-            Canlı Agent İzleri
-          </h2>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-            {traces.length} adım
+          <span className="text-xs uppercase tracking-[0.18em] text-stone-400">
+            canlı agent izleri
           </span>
+          <span className="text-xs text-stone-500">· {traces.length} adım</span>
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
-          <span className="hidden items-center gap-1 text-indigo-700 sm:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-indigo-500" /> Grader
+        <div className="flex items-center gap-3 text-[11px]">
+          <span className="hidden items-center gap-1 text-[#8FABEA] sm:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#8FABEA]" /> grader
           </span>
-          <span className="hidden items-center gap-1 text-amber-700 sm:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-amber-500" /> Analyzer
+          <span className="hidden items-center gap-1 text-[#DBA85A] sm:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#DBA85A]" /> analyzer
           </span>
-          <span className="hidden items-center gap-1 text-emerald-700 sm:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Coach
+          <span className="hidden items-center gap-1 text-[#72BE92] sm:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#72BE92]" /> coach
           </span>
           {onClear && traces.length > 0 && (
             <button
               type="button"
               onClick={onClear}
-              className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className="text-stone-400 underline-offset-2 hover:text-stone-100 hover:underline"
             >
-              Temizle
+              temizle
             </button>
           )}
         </div>
       </div>
 
-      <div ref={scrollRef} className="max-h-80 overflow-y-auto p-3 sm:p-4 lg:max-h-[32rem]">
+      {/* Satır akışı */}
+      <div
+        ref={scrollRef}
+        className="max-h-80 overflow-y-auto px-3 py-3 text-xs leading-relaxed lg:max-h-[32rem]"
+      >
         {traces.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-xs text-slate-500 sm:text-sm">
-            Yeni bir teslim gönderdiğinde veya bir notu onayladığında{" "}
-            <span className="font-semibold text-slate-700">Grader</span>,{" "}
-            <span className="font-semibold text-slate-700">Analyzer</span> ve{" "}
-            <span className="font-semibold text-slate-700">Coach</span>{" "}
-            agent&apos;larının tüm tool çağrıları burada canlı akacak.
+          <div className="px-1 py-10 text-center text-stone-500">
+            <span className="text-stone-600">$</span> teslim gönderildiğinde{" "}
+            <span className="text-[#8FABEA]">grader</span> ·{" "}
+            <span className="text-[#DBA85A]">analyzer</span> ·{" "}
+            <span className="text-[#72BE92]">coach</span> tool çağrıları burada
+            canlı akar.
           </div>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-0.5">
             {traces.map((t) => {
               const meta = AGENT_META[t.agentName] ?? AGENT_META.grader;
-              const hasDetails =
-                t.input !== undefined || t.output !== undefined;
+              const hasDetails = t.input !== undefined || t.output !== undefined;
               const isOpen = expandedId === t.id;
+              const isError = t.status === "error" || t.kind === "error";
 
               return (
-                <li
-                  key={`${t.id}-${t.createdAt}`}
-                  className={`rounded-xl border border-slate-200 border-l-4 ${meta.border} bg-slate-50/60 transition hover:bg-slate-50`}
-                >
+                <li key={`${t.id}-${t.createdAt}`}>
                   <button
                     type="button"
                     disabled={!hasDetails}
                     onClick={() => setExpandedId(isOpen ? null : t.id)}
-                    className={`flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left ${
-                      hasDetails ? "cursor-pointer" : "cursor-default"
+                    className={`flex w-full items-start gap-2 rounded px-1 py-1 text-left ${
+                      hasDetails
+                        ? "cursor-pointer hover:bg-term-raised"
+                        : "cursor-default"
                     }`}
                   >
-                    <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                      <span className="mt-0.5 text-sm" aria-hidden>
-                        {t.status === "running" ? (
-                          <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
-                        ) : (
-                          KIND_ICON[t.kind]
-                        )}
+                    <span className="shrink-0 tabular-nums text-stone-500">
+                      {formatTime(t.createdAt)}
+                    </span>
+                    <span className={`w-16 shrink-0 ${meta.cls}`}>{meta.label}</span>
+                    <span
+                      className={`shrink-0 ${
+                        isError ? "text-rose-400" : "text-stone-500"
+                      }`}
+                    >
+                      {t.status === "running" ? (
+                        <span className="inline-block h-3 w-3 animate-spin rounded-full border border-stone-500 border-t-transparent align-middle" />
+                      ) : (
+                        KIND_MARK[t.kind]
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {t.toolName && (
+                        <span className="text-stone-300">{t.toolName} </span>
+                      )}
+                      <span className={isError ? "text-rose-300" : "text-stone-200"}>
+                        {t.summary}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${meta.badge}`}
-                          >
-                            {meta.label}
-                          </span>
-                          {t.toolName && (
-                            <code className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-xs text-slate-800">
-                              {t.toolName}
-                            </code>
-                          )}
-                          {t.status === "error" && (
-                            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-700">
-                              Hata
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-800 sm:text-sm">
-                          {t.summary}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2 text-xs text-slate-400">
-                      <span>{formatTime(t.createdAt)}</span>
                       {hasDetails && (
-                        <span className="rounded bg-white px-1.5 py-0.5 font-medium text-slate-500 ring-1 ring-slate-200">
-                          {isOpen ? "Gizle" : "Detay"}
+                        <span className="ml-2 text-[10px] text-stone-600">
+                          [{isOpen ? "gizle" : "detay"}]
                         </span>
                       )}
-                    </div>
+                    </span>
                   </button>
 
                   {isOpen && hasDetails && (
-                    <div className="grid gap-2 border-t border-slate-200/80 bg-white px-3 py-2.5 text-xs sm:grid-cols-2">
+                    <div className="ml-[4.75rem] mb-1 grid gap-2 border-l border-term-line pl-3 sm:grid-cols-2">
                       {t.input !== undefined && (
                         <div>
-                          <div className="mb-1 font-semibold text-slate-500">
-                            Input
+                          <div className="mb-1 text-[10px] uppercase tracking-wide text-stone-500">
+                            input
                           </div>
-                          <pre className="max-h-40 overflow-auto rounded-lg bg-slate-900 p-2.5 font-mono text-xs text-slate-100">
+                          <pre className="max-h-40 overflow-auto rounded bg-term-raised p-2 text-[11px] text-stone-300">
                             {JSON.stringify(t.input, null, 2)}
                           </pre>
                         </div>
                       )}
                       {t.output !== undefined && (
                         <div>
-                          <div className="mb-1 font-semibold text-slate-500">
-                            Output
+                          <div className="mb-1 text-[10px] uppercase tracking-wide text-stone-500">
+                            output
                           </div>
-                          <pre className="max-h-40 overflow-auto rounded-lg bg-slate-900 p-2.5 font-mono text-xs text-emerald-200">
+                          <pre className="max-h-40 overflow-auto rounded bg-term-raised p-2 text-[11px] text-[#9FD4B4]">
                             {JSON.stringify(t.output, null, 2)}
                           </pre>
                         </div>

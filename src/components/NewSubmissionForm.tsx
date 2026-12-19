@@ -62,36 +62,36 @@ export function NewSubmissionForm({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <section className="rounded-md border border-stone-300 bg-surface p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-slate-900 sm:text-base">
-            Yeni Teslim Değerlendir
+          <h2 className="font-serif text-lg font-semibold text-stone-900">
+            Yeni teslim değerlendir
           </h2>
-          <p className="text-xs text-slate-500">
-            Grader Agent kodu sandbox&apos;ta test eder, ardından Analyzer sınıfı günceller.
+          <p className="mt-0.5 text-xs text-stone-500">
+            Grader kodu sandbox&apos;ta test eder, ardından Analyzer sınıfı günceller.
           </p>
         </div>
 
-        <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+        <div className="flex gap-4 text-xs font-medium">
           <button
             type="button"
             onClick={() => setTab("paste")}
-            className={`rounded-lg px-3 py-1.5 transition ${
+            className={`border-b-2 pb-1 transition-colors ${
               tab === "paste"
-                ? "bg-white text-indigo-700 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "border-ink text-ink"
+                : "border-transparent text-stone-500 hover:text-stone-900"
             }`}
           >
-            Kodu Yapıştır
+            Kodu yapıştır
           </button>
           <button
             type="button"
             onClick={() => setTab("repo")}
-            className={`rounded-lg px-3 py-1.5 transition ${
+            className={`border-b-2 pb-1 transition-colors ${
               tab === "repo"
-                ? "bg-white text-indigo-700 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "border-ink text-ink"
+                : "border-transparent text-stone-500 hover:text-stone-900"
             }`}
           >
             Repo URL
@@ -101,8 +101,8 @@ export function NewSubmissionForm({
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Öğrenci Adı
+          <label className="mb-1 block text-xs font-semibold text-stone-700">
+            Öğrenci adı
           </label>
           <input
             type="text"
@@ -110,15 +110,15 @@ export function NewSubmissionForm({
             value={studentName}
             onChange={(e) => setStudentName(e.target.value)}
             placeholder="Örn: Deniz Kara"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            className="w-full rounded-md border border-stone-300 bg-paper px-3 py-2 text-sm outline-none transition focus:border-ink focus:ring-2 focus:ring-ink/15"
           />
         </div>
 
         {tab === "paste" ? (
           <div>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-slate-700">
-                Python Kodu (fib.py)
+              <label className="text-xs font-semibold text-stone-700">
+                Python kodu · fib.py
               </label>
               <button
                 type="button"
@@ -126,7 +126,7 @@ export function NewSubmissionForm({
                   if (!studentName.trim()) setStudentName("Canlı Demo");
                   setCode(DEMO_LIVE_CODE);
                 }}
-                className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                className="font-medium text-ink underline-offset-4 hover:underline"
               >
                 Örnek kodu doldur
               </button>
@@ -136,26 +136,26 @@ export function NewSubmissionForm({
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="def fib(n): ..."
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+              className="w-full rounded-md border border-stone-300 bg-paper px-3 py-2 font-mono text-xs outline-none transition focus:border-ink focus:ring-2 focus:ring-ink/15"
             />
           </div>
         ) : (
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              GitHub Repo URL
+            <label className="mb-1 block text-xs font-semibold text-stone-700">
+              GitHub repo URL
             </label>
             <input
               type="url"
               value={repoUrl}
               onChange={(e) => setRepoUrl(e.target.value)}
               placeholder="https://github.com/kullanici/fib-odevi"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="w-full rounded-md border border-stone-300 bg-paper px-3 py-2 text-sm outline-none transition focus:border-ink focus:ring-2 focus:ring-ink/15"
             />
           </div>
         )}
 
         {error && (
-          <div className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 ring-1 ring-rose-200">
+          <div className="rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
             {error}
           </div>
         )}
@@ -163,12 +163,12 @@ export function NewSubmissionForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {submitting && (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
           )}
-          {submitting ? "Agent Başlatılıyor..." : "Değerlendirmeyi Başlat"}
+          {submitting ? "Agent başlatılıyor…" : "Değerlendirmeyi başlat"}
         </button>
       </form>
     </section>

@@ -113,23 +113,23 @@ function StudentPanelContent() {
 
   if (listLoading) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-sm text-slate-500">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-        <span>Öğrenci paneli yükleniyor...</span>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-sm text-stone-500">
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-ink border-t-transparent" />
+        <span>Öğrenci paneli yükleniyor…</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">
-        <h2 className="font-bold">Bir hata oluştu</h2>
+      <div className="rounded-md border border-rose-300 bg-rose-50 p-6 text-sm text-rose-900">
+        <h2 className="font-serif text-base font-semibold">Bir hata oluştu</h2>
         <p className="mt-1 text-rose-800">{error}</p>
         <Link
           href="/teacher"
-          className="mt-4 inline-block rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+          className="mt-4 inline-block rounded-md bg-ink px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ink-hover"
         >
-          Hoca Paneline Dön
+          Hoca paneline dön
         </Link>
       </div>
     );
@@ -137,18 +137,18 @@ function StudentPanelContent() {
 
   if (submissions.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-        <h2 className="text-base font-bold text-slate-900">
-          Henüz görüntülenecek teslim bulunmuyor
+      <div className="rounded-md border border-dashed border-stone-300 bg-surface p-10 text-center">
+        <h2 className="font-serif text-xl font-semibold text-stone-900">
+          Henüz görüntülenecek teslim yok
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-stone-600">
           Hoca Paneli üzerinden yeni bir öğrenci teslimi gönderildiğinde burada öğrenci bazlı durum ve koçluk geri bildirimleri görünecek.
         </p>
         <Link
           href="/teacher"
-          className="mt-4 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+          className="mt-5 inline-block rounded-md bg-ink px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ink-hover"
         >
-          Hoca Paneline Git
+          Hoca paneline git
         </Link>
       </div>
     );
@@ -160,16 +160,16 @@ function StudentPanelContent() {
     submission?.status === "queued" || submission?.status === "grading";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Üst Öğrenci Seçici Bar */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <section className="border-b border-stone-300 pb-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-              Öğrenci Paneli
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink">
+              Öğrenci paneli
             </span>
-            <h1 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
-              {assignmentTitle || "Ödev Geri Bildirimi"}
+            <h1 className="mt-1.5 font-serif text-2xl font-semibold leading-tight text-stone-900 sm:text-3xl">
+              {assignmentTitle || "Ödev geri bildirimi"}
             </h1>
           </div>
 
@@ -178,31 +178,31 @@ function StudentPanelContent() {
               const active = s.id === selectedId;
               const dotColor =
                 s.status === "failed"
-                  ? "bg-rose-400"
+                  ? "bg-rose-500"
                   : s.approvalStatus === "approved"
-                    ? "bg-emerald-400"
-                    : "bg-amber-400";
+                    ? "bg-coach"
+                    : "bg-analyzer";
               const dotTitle =
                 s.status === "failed"
-                  ? "Değerlendirme Hatası"
+                  ? "Değerlendirme hatası"
                   : s.approvalStatus === "approved"
                     ? "Onaylandı"
-                    : "Onay Bekliyor";
+                    : "Onay bekliyor";
 
               return (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => handleSelectStudent(s.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition sm:text-sm ${
                     active
-                      ? "bg-slate-900 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      ? "border-ink bg-ink text-white"
+                      : "border-stone-300 bg-paper text-stone-700 hover:bg-stone-100"
                   }`}
                 >
                   <span>{s.studentName}</span>
                   <span
-                    className={`h-2 w-2 rounded-full ${dotColor}`}
+                    className={`h-1.5 w-1.5 rounded-full ${dotColor}`}
                     title={dotTitle}
                   />
                 </button>
@@ -213,64 +213,65 @@ function StudentPanelContent() {
       </section>
 
       {detailLoading || !submission ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Öğrenci bilgileri yükleniyor...
+        <div className="rounded-md border border-stone-300 bg-surface p-10 text-center text-sm text-stone-500">
+          Öğrenci bilgileri yükleniyor…
         </div>
       ) : isFailed ? (
         /* DURUM 0: DEĞERLENDİRME HATASI */
-        <section className="rounded-2xl border border-rose-200 bg-rose-50/70 p-6 shadow-sm sm:p-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-900">
-            ⚠️ Değerlendirme tamamlanamadı
+        <section className="rounded-md border border-rose-200 bg-rose-50/60 p-6 sm:p-8">
+          <span className="rounded border border-rose-300 bg-rose-100/60 px-2 py-0.5 text-xs font-medium text-rose-800">
+            değerlendirme tamamlanamadı
           </span>
-          <h2 className="mt-3 text-xl font-bold text-slate-900">
-            {submission.studentName} — Sistem Hatası
+          <h2 className="mt-3 font-serif text-2xl font-semibold text-stone-900">
+            {submission.studentName} — sistem hatası
           </h2>
-          <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-700 sm:text-sm">
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-stone-700">
             Değerlendirme sırasında bir sorun oluştu, hocan tekrar deneyecek.
           </p>
         </section>
       ) : isGrading ? (
         /* DURUM 0.5: HALA DEĞERLENDİRİLİYOR */
-        <section className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-6 shadow-sm sm:p-8">
+        <section className="rounded-md border border-ink/25 bg-surface p-6 sm:p-8">
           <div className="flex items-center gap-2">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
-            <span className="text-xs font-bold text-indigo-900">
-              Kodun değerlendiriliyor…
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink border-t-transparent" />
+            <span className="text-xs font-semibold uppercase tracking-wide text-ink">
+              değerlendiriliyor
             </span>
           </div>
-          <h2 className="mt-3 text-xl font-bold text-slate-900">
+          <h2 className="mt-3 font-serif text-2xl font-semibold text-stone-900">
             Merhaba {submission.studentName}, kodun test ediliyor
           </h2>
-          <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-700 sm:text-sm">
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-stone-700">
             Kodun izole sandbox ortamında çalıştırılıyor. Testler bittiğinde sayfa otomatik olarak güncellenecek.
           </p>
         </section>
       ) : !isApproved ? (
         /* DURUM 1: ONAY BEKLENİYOR */
         <div className="space-y-5">
-          <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-sm sm:p-8">
+          <section className="rounded-md border border-stone-300 bg-surface p-6 sm:p-8">
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
-                  ⏳ Hocanın onayı bekleniyor
+                <span className="rounded border border-analyzer/30 bg-analyzer/10 px-2 py-0.5 text-xs font-medium text-analyzer">
+                  hocanın onayı bekleniyor
                 </span>
-                <h2 className="mt-3 text-xl font-bold text-slate-900">
+                <h2 className="mt-3 font-serif text-2xl font-semibold text-stone-900">
                   Merhaba {submission.studentName}, teslimin inceleniyor
                 </h2>
-                <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-700 sm:text-sm">
-                  Otomatik testlerin tamamlandı. Hocan değerlendirmeyi onayladıktan sonra final puanın ve kişisel Coach Agent ipuçların burada açılacak.
+                <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-stone-700">
+                  Otomatik testlerin tamamlandı. Hocan değerlendirmeyi onayladıktan sonra final puanın ve kişisel Coach ipuçların burada açılacak.
                 </p>
               </div>
 
               {submission.testResult && (
-                <div className="shrink-0 rounded-2xl border border-amber-200 bg-white px-5 py-3 text-center shadow-sm">
-                  <div className="text-xs font-semibold text-slate-500">
-                    Test Özeti
+                <div className="shrink-0 border-l border-stone-300 pl-5 text-center">
+                  <div className="text-xs uppercase tracking-wide text-stone-500">
+                    Test
                   </div>
-                  <div className="mt-0.5 text-2xl font-extrabold text-slate-900">
-                    {submission.testResult.passed} / {submission.testResult.total}
+                  <div className="mt-0.5 font-serif text-3xl font-semibold text-stone-900">
+                    {submission.testResult.passed}
+                    <span className="text-stone-400">/{submission.testResult.total}</span>
                   </div>
-                  <div className="text-xs text-slate-500">test geçti</div>
+                  <div className="text-xs text-stone-500">geçti</div>
                 </div>
               )}
             </div>
@@ -281,41 +282,37 @@ function StudentPanelContent() {
       ) : (
         /* DURUM 2: ONAYLI + COACH PANEL */
         <div className="space-y-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="rounded-md border border-stone-300 bg-surface p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                    ✓ Hoca Onaylı
+                  <span className="rounded border border-coach/30 bg-coach/10 px-2 py-0.5 text-xs font-medium text-coach">
+                    hoca onaylı
                   </span>
                   {submission.testResult && (
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                      Test: {submission.testResult.passed}/{submission.testResult.total}
+                    <span className="font-mono text-xs text-stone-500">
+                      test {submission.testResult.passed}/{submission.testResult.total}
                     </span>
                   )}
                 </div>
-                <h2 className="mt-2 text-2xl font-bold text-slate-900">
+                <h2 className="mt-2 font-serif text-3xl font-semibold text-stone-900">
                   {submission.studentName}
                 </h2>
                 {submission.teacherNote && (
-                  <p className="mt-2 rounded-xl bg-slate-50 px-3.5 py-2 text-xs text-slate-700 ring-1 ring-slate-200 sm:text-sm">
-                    <span className="font-bold text-slate-900">Hoca Notu: </span>
+                  <p className="mt-3 border-l-2 border-ink/30 pl-3 text-sm leading-relaxed text-stone-700">
+                    <span className="font-semibold text-stone-900">Hoca notu. </span>
                     {submission.teacherNote}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center gap-4">
-                <div className="rounded-2xl bg-emerald-600 px-6 py-4 text-center text-white shadow-sm">
-                  <div className="text-xs font-medium text-emerald-100">
-                    Onaylı Puan
-                  </div>
-                  <div className="text-4xl font-extrabold leading-none">
-                    {submission.finalScore ?? submission.graderScore ?? "-"}
-                    <span className="text-lg font-semibold text-emerald-200">
-                      /100
-                    </span>
-                  </div>
+              <div className="shrink-0 border-l border-stone-300 pl-5 text-center sm:pl-6">
+                <div className="text-xs uppercase tracking-wide text-stone-500">
+                  Onaylı puan
+                </div>
+                <div className="font-serif text-5xl font-semibold leading-none text-stone-900">
+                  {submission.finalScore ?? submission.graderScore ?? "–"}
+                  <span className="align-top text-xl text-stone-400">/100</span>
                 </div>
               </div>
             </div>
@@ -326,12 +323,12 @@ function StudentPanelContent() {
           {coach ? (
             <CoachPanel key={coach.submissionId} feedback={coach} />
           ) : (
-            <section className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-6 text-center shadow-sm">
-              <div className="mx-auto mb-2 h-6 w-6 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-              <h3 className="text-sm font-bold text-emerald-950">
-                Coach Agent kişisel geri bildirimini hazırlıyor...
+            <section className="rounded-md border border-stone-300 bg-surface p-6 text-center">
+              <div className="mx-auto mb-2 h-5 w-5 animate-spin rounded-full border-2 border-coach border-t-transparent" />
+              <h3 className="font-serif text-base font-semibold text-stone-900">
+                Coach kişisel geri bildirimini hazırlıyor…
               </h3>
-              <p className="mt-1 text-xs text-emerald-800">
+              <p className="mt-1 text-xs text-stone-500">
                 Sayfa birkaç saniye içinde otomatik güncellenecek.
               </p>
             </section>
@@ -349,39 +346,30 @@ function TestSummaryCard({ submission }: { submission: Submission }) {
   const allPassed = tr.passed === tr.total;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-slate-900 sm:text-base">
-          Test Sonuçları
+    <section className="rounded-md border border-stone-300 bg-surface p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-serif text-lg font-semibold text-stone-900">
+          Test sonuçları
         </h3>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-            allPassed
-              ? "bg-emerald-100 text-emerald-800"
-              : "bg-amber-100 text-amber-800"
-          }`}
+          className={`font-mono text-xs ${allPassed ? "text-coach" : "text-analyzer"}`}
         >
-          {tr.passed} geçti • {tr.total - tr.passed} kaldı
+          {tr.passed} geçti · {tr.total - tr.passed} kaldı
         </span>
       </div>
 
       {tr.failed.length > 0 ? (
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-3 divide-y divide-stone-200 border-t border-stone-200">
           {tr.failed.map((f) => (
-            <li
-              key={f.name}
-              className="rounded-xl border border-rose-200 bg-rose-50/60 px-3.5 py-2.5 text-xs sm:text-sm"
-            >
-              <code className="font-mono font-bold text-rose-800">
-                ✕ {f.name}
-              </code>
-              <p className="mt-1 font-mono text-xs text-rose-900">{f.message}</p>
+            <li key={f.name} className="py-2.5 font-mono text-xs">
+              <span className="font-semibold text-rose-800">{f.name}</span>
+              <p className="mt-1 text-rose-900">{f.message}</p>
             </li>
           ))}
         </ul>
       ) : (
-        <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-medium text-emerald-800 sm:text-sm">
-          ✓ Tüm gizli testler ({tr.passed}/{tr.total}) başarıyla geçti!
+        <div className="mt-3 rounded-md border border-coach/30 bg-coach/10 px-3.5 py-2.5 text-sm font-medium text-coach">
+          Tüm gizli testler ({tr.passed}/{tr.total}) başarıyla geçti.
         </div>
       )}
     </section>
@@ -392,8 +380,8 @@ export default function StudentPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">
-          Öğrenci paneli yükleniyor...
+        <div className="flex min-h-[50vh] items-center justify-center text-sm text-stone-500">
+          Öğrenci paneli yükleniyor…
         </div>
       }
     >

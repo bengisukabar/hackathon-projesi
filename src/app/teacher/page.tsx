@@ -168,24 +168,24 @@ export default function TeacherPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-sm text-slate-500">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
-        <span>Hoca paneli ve ödev verileri yükleniyor...</span>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-sm text-stone-500">
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-ink border-t-transparent" />
+        <span>Hoca paneli ve ödev verileri yükleniyor…</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">
-        <h2 className="font-bold">Veriler yüklenirken bir sorun oluştu</h2>
+      <div className="rounded-md border border-rose-300 bg-rose-50 p-6 text-sm text-rose-900">
+        <h2 className="font-serif text-base font-semibold">Veriler yüklenirken bir sorun oluştu</h2>
         <p className="mt-1 text-rose-800">{error}</p>
         <button
           type="button"
           onClick={loadInitial}
-          className="mt-4 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+          className="mt-4 rounded-md bg-ink px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ink-hover"
         >
-          Tekrar Dene
+          Tekrar dene
         </button>
       </div>
     );
@@ -197,30 +197,30 @@ export default function TeacherPage() {
         {showHowItWorks && (
           <HowItWorksCard onDismiss={() => setShowHowItWorks(false)} />
         )}
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-          <h2 className="text-base font-bold text-slate-900">
-            Henüz tanımlı bir ödev bulunmuyor
+        <div className="rounded-md border border-dashed border-stone-300 bg-surface p-10 text-center">
+          <h2 className="font-serif text-xl font-semibold text-stone-900">
+            Henüz tanımlı bir ödev yok
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-stone-600">
             Veritabanı şu an boş. Demo ödevini ve örnek öğrencileri yüklemek için sunucuda{" "}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-indigo-700">
+            <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-ink ring-1 ring-stone-200">
               npm run seed
             </code>{" "}
             çalıştırıldıktan sonra sayfayı yenileyebilirsiniz.
           </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
             <button
               type="button"
               onClick={loadInitial}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="rounded-md bg-ink px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ink-hover"
             >
-              Sayfayı Yenile
+              Sayfayı yenile
             </button>
             <Link
               href="/about"
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-stone-300 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
             >
-              Sistem Mimarisini İncele
+              Sistem mimarisini incele
             </Link>
           </div>
         </div>
@@ -252,16 +252,16 @@ export default function TeacherPage() {
       )}
 
       {/* Ödev Özeti */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <section className="border-b border-stone-300 pb-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-              Aktif Ödev
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink">
+              Aktif ödev
             </span>
-            <h1 className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+            <h1 className="mt-1.5 font-serif text-2xl font-semibold leading-tight text-stone-900 sm:text-3xl">
               {assignment.title}
             </h1>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 sm:text-sm">
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-stone-600">
               {assignment.description}
             </p>
           </div>
@@ -271,48 +271,49 @@ export default function TeacherPage() {
               <button
                 type="button"
                 onClick={() => setShowHowItWorks(true)}
-                className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                className="rounded-md border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
               >
-                Nasıl Çalışır?
+                Nasıl çalışır?
               </button>
             )}
             <button
               type="button"
               onClick={() => setShowRubric((prev) => !prev)}
-              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
             >
-              {showRubric ? "Rubric & Testleri Gizle" : "Rubric & Gizli Testler"}
+              {showRubric ? "Rubric & testleri gizle" : "Rubric & gizli testler"}
             </button>
           </div>
         </div>
 
         {showRubric && (
-          <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 lg:grid-cols-2">
+          <div className="mt-5 grid gap-6 border-t border-stone-200 pt-5 lg:grid-cols-2">
             <div>
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                Değerlendirme Rubriği
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                Değerlendirme rubriği
               </h3>
-              <ul className="space-y-2">
+              <ul className="divide-y divide-stone-200">
                 {assignment.rubric.map((r) => (
-                  <li
-                    key={r.criterion}
-                    className="rounded-xl bg-slate-50 p-3 text-xs ring-1 ring-slate-200"
-                  >
-                    <div className="flex items-center justify-between font-bold text-slate-900">
+                  <li key={r.criterion} className="py-2.5 text-sm first:pt-0">
+                    <div className="flex items-baseline justify-between gap-3 font-semibold text-stone-900">
                       <span>{r.criterion}</span>
-                      <span className="text-indigo-700">{r.max} puan</span>
+                      <span className="shrink-0 font-mono text-xs text-ink">
+                        {r.max} puan
+                      </span>
                     </div>
-                    <p className="mt-1 text-slate-600">{r.description}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-stone-600">
+                      {r.description}
+                    </p>
                   </li>
                 ))}
               </ul>
             </div>
 
             <div>
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                Gizli Testler (test_hidden.py)
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                Gizli testler · test_hidden.py
               </h3>
-              <pre className="max-h-64 overflow-auto rounded-xl bg-slate-900 p-3 font-mono text-xs text-slate-100">
+              <pre className="max-h-64 overflow-auto rounded-md border border-term-line bg-term p-3 font-mono text-xs leading-relaxed text-stone-200">
                 {assignment.hiddenTests}
               </pre>
             </div>
@@ -351,57 +352,45 @@ export default function TeacherPage() {
 
       {/* Öğrenci Teslimleri Listesi */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-              Öğrenci Teslimleri ({filteredSubmissions.length})
+        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-stone-300 pb-2">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2 className="font-serif text-xl font-semibold text-stone-900">
+              Öğrenci teslimleri
             </h2>
+            <span className="font-mono text-xs text-stone-500">
+              {filteredSubmissions.length} kayıt
+            </span>
             {activeFlag && (
-              <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800">
-                Vurgulanan: {activeFlag.studentNames.join(" & ")}
+              <span className="rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-800">
+                vurgulanan: {activeFlag.studentNames.join(" & ")}
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-200/70 p-1 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setFilter("all")}
-              className={`rounded-lg px-3 py-1.5 transition ${
-                filter === "all"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Tümü ({submissions.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter("pending")}
-              className={`rounded-lg px-3 py-1.5 transition ${
-                filter === "pending"
-                  ? "bg-white text-amber-800 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Onay Bekleyenler ({pendingCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter("approved")}
-              className={`rounded-lg px-3 py-1.5 transition ${
-                filter === "approved"
-                  ? "bg-white text-emerald-800 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Onaylananlar ({approvedCount})
-            </button>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
+            {([
+              ["all", "Tümü", submissions.length],
+              ["pending", "Onay bekleyen", pendingCount],
+              ["approved", "Onaylanan", approvedCount],
+            ] as const).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                className={`border-b-2 pb-1 transition-colors ${
+                  filter === key
+                    ? "border-ink text-ink"
+                    : "border-transparent text-stone-500 hover:text-stone-900"
+                }`}
+              >
+                {label} <span className="font-mono text-[11px]">({count})</span>
+              </button>
+            ))}
           </div>
         </div>
 
         {filteredSubmissions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          <div className="rounded-md border border-dashed border-stone-300 bg-surface p-8 text-center text-sm text-stone-500">
             {filter === "pending"
               ? "Onay bekleyen teslim kalmadı."
               : filter === "approved"

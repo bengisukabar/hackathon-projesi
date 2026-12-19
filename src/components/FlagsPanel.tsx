@@ -25,70 +25,67 @@ export function FlagsPanel({
   }
 
   return (
-    <section className="rounded-2xl border border-rose-200 bg-rose-50/40 p-4 shadow-sm sm:p-5">
+    <section className="rounded-md border border-rose-300 bg-rose-50/50 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">
-            {openFlags.length}
-          </span>
-          <h2 className="text-sm font-bold text-rose-950 sm:text-base">
-            Tutarlılık Uyarıları (Analyzer Denetimi)
+        <div className="flex items-baseline gap-2">
+          <h2 className="font-serif text-lg font-semibold text-rose-900">
+            Tutarlılık uyarıları
           </h2>
+          <span className="font-mono text-xs text-rose-700">
+            {openFlags.length} açık · Analyzer denetimi
+          </span>
         </div>
         {activeFlagId && (
           <button
             type="button"
             onClick={() => onSelectFlag(null)}
-            className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
+            className="rounded-md border border-stone-300 bg-paper px-2.5 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100"
           >
-            Vurguyu Kaldır
+            Vurguyu kaldır
           </button>
         )}
       </div>
 
-      <p className="mt-1 text-xs text-rose-900/80">
+      <p className="mt-1 text-xs text-rose-800/80">
         Bir uyarıya tıklayarak ilgili öğrenci satırlarını aşağıda vurgulayabilirsin.
       </p>
 
-      <div className="mt-3 space-y-2.5">
+      <div className="mt-3 space-y-2">
         {flags.map((flag) => {
           const isSelected = activeFlagId === flag.id;
           return (
             <div
               key={flag.id}
               onClick={() => onSelectFlag(isSelected ? null : flag)}
-              className={`cursor-pointer rounded-xl border p-3.5 transition ${
+              className={`cursor-pointer rounded-md border bg-surface p-3.5 transition ${
                 flag.resolved
-                  ? "border-slate-200 bg-white/70 opacity-65"
+                  ? "border-stone-200 opacity-60"
                   : isSelected
-                    ? "border-rose-500 bg-white ring-2 ring-rose-300"
-                    : "border-rose-200 bg-white hover:border-rose-400"
+                    ? "border-rose-500 ring-1 ring-rose-400"
+                    : "border-rose-200 hover:border-rose-400"
               }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className="rounded bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800"
-                      title={flag.tag}
-                    >
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-semibold text-rose-800" title={flag.tag}>
                       {tagLabel(flag.tag)}
                     </span>
                     {flag.studentNames.map((name, idx) => (
                       <span
                         key={`${name}-${idx}`}
-                        className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800"
+                        className="font-mono text-xs text-stone-600"
                       >
-                        {name}: {flag.scores[idx] ?? "-"}
+                        {name} {flag.scores[idx] ?? "-"}
                       </span>
                     ))}
                     {flag.resolved && (
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-                        Çözüldü
+                      <span className="rounded border border-coach/30 bg-coach/10 px-1.5 py-0.5 text-xs font-medium text-coach">
+                        çözüldü
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+                  <p className="mt-2 text-sm leading-relaxed text-stone-700">
                     {flag.message}
                   </p>
                 </div>
@@ -106,9 +103,9 @@ export function FlagsPanel({
                         setResolvingId(null);
                       }
                     }}
-                    className="shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 disabled:opacity-50"
+                    className="shrink-0 rounded-md border border-rose-300 bg-paper px-3 py-1.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 disabled:opacity-50"
                   >
-                    {resolvingId === flag.id ? "Kaydediliyor..." : "Çözüldü İşaretle"}
+                    {resolvingId === flag.id ? "Kaydediliyor…" : "Çözüldü işaretle"}
                   </button>
                 )}
               </div>

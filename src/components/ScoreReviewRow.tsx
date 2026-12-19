@@ -14,10 +14,10 @@ interface ScoreReviewRowProps {
 }
 
 const STATUS_BADGE: Record<Submission["status"], { label: string; cls: string }> = {
-  queued: { label: "Sırada", cls: "bg-slate-100 text-slate-600" },
-  grading: { label: "Değerlendiriliyor", cls: "bg-indigo-100 text-indigo-700" },
-  graded: { label: "Puanlandı", cls: "bg-indigo-50 text-indigo-700" },
-  failed: { label: "Başarısız", cls: "bg-rose-100 text-rose-700" },
+  queued: { label: "sırada", cls: "border border-stone-300 bg-paper text-stone-600" },
+  grading: { label: "değerlendiriliyor", cls: "border border-ink/30 bg-ink/10 text-ink" },
+  graded: { label: "puanlandı", cls: "border border-stone-300 bg-paper text-stone-700" },
+  failed: { label: "başarısız", cls: "border border-rose-300 bg-rose-50 text-rose-700" },
 };
 
 export function ScoreReviewRow({
@@ -96,39 +96,37 @@ export function ScoreReviewRow({
 
   return (
     <div
-      className={`rounded-2xl border bg-white transition ${
+      className={`rounded-md border bg-surface transition ${
         highlighted
-          ? "border-rose-400 ring-2 ring-rose-300 shadow-md"
+          ? "border-rose-400 ring-1 ring-rose-400"
           : isFailed
-            ? "border-rose-200 shadow-sm"
-            : "border-slate-200 shadow-sm"
+            ? "border-rose-200"
+            : "border-stone-300"
       }`}
     >
       {/* Üst Özet Satırı */}
       <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-slate-900 sm:text-base">
+            <h3 className="font-serif text-base font-semibold text-stone-900">
               {submission.studentName}
             </h3>
 
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusInfo.cls}`}
+              className={`rounded px-1.5 py-0.5 text-xs font-medium ${statusInfo.cls}`}
             >
-              {isRunning && "⏳ "}
-              {isFailed && "⚠️ "}
               {statusInfo.label}
             </span>
 
             {!isFailed &&
               !isRunning &&
               (submission.approvalStatus === "approved" ? (
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                  ✓ Onaylandı ({submission.finalScore}/100)
+                <span className="rounded border border-coach/30 bg-coach/10 px-1.5 py-0.5 text-xs font-medium text-coach">
+                  onaylı · {submission.finalScore}/100
                 </span>
               ) : (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                  Onay Bekliyor
+                <span className="rounded border border-analyzer/30 bg-analyzer/10 px-1.5 py-0.5 text-xs font-medium text-analyzer">
+                  onay bekliyor
                 </span>
               ))}
           </div>
@@ -140,8 +138,8 @@ export function ScoreReviewRow({
           )}
 
           {isRunning && (
-            <p className="mt-1.5 text-xs text-indigo-700">
-              Grader Agent kodu sandbox&apos;ta test edip kriterlere göre puanlıyor...
+            <p className="mt-1.5 text-xs text-ink">
+              Grader kodu sandbox&apos;ta test edip kriterlere göre puanlıyor…
             </p>
           )}
 
@@ -149,31 +147,25 @@ export function ScoreReviewRow({
             <p className="mt-1.5 text-xs font-medium text-rose-600">{error}</p>
           )}
 
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-stone-600">
             {submission.testResult && (
               <span
-                className={`rounded-lg px-2 py-0.5 font-semibold ${
+                className={
                   submission.testResult.passed === submission.testResult.total
-                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                    : "bg-slate-100 text-slate-700 ring-1 ring-slate-200"
-                }`}
+                    ? "text-coach"
+                    : "text-stone-600"
+                }
               >
-                Test: {submission.testResult.passed}/{submission.testResult.total}
+                test {submission.testResult.passed}/{submission.testResult.total}
               </span>
             )}
 
             {submission.graderScore !== undefined && (
-              <span className="rounded-lg bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700 ring-1 ring-indigo-200">
-                Grader: {submission.graderScore}/100
-              </span>
+              <span className="text-grader">grader {submission.graderScore}/100</span>
             )}
 
             {submission.errorTags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200"
-                title={tag}
-              >
+              <span key={tag} className="font-sans text-stone-500" title={tag}>
                 {tagLabel(tag)}
               </span>
             ))}
@@ -186,84 +178,88 @@ export function ScoreReviewRow({
               type="button"
               disabled={retrying}
               onClick={handleRetry}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md border border-rose-300 bg-paper px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
             >
               {retrying && (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-rose-600 border-t-transparent" />
               )}
-              {retrying ? "Başlatılıyor..." : "Tekrar dene"}
+              {retrying ? "Başlatılıyor…" : "Tekrar dene"}
             </button>
           )}
           <Link
             href={`/student?id=${submission.id}`}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="rounded-md border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
           >
-            Öğrenci Görünümü
+            Öğrenci görünümü
           </Link>
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              canApprove && !expanded
+                ? "bg-ink text-white hover:bg-ink-hover"
+                : "border border-stone-300 text-stone-700 hover:bg-stone-100"
+            }`}
           >
             {expanded
-              ? "Detayı Gizle"
+              ? "Detayı gizle"
               : canApprove
-                ? "İncele & Onayla"
-                : "Detayları Gör"}
+                ? "İncele & onayla"
+                : "Detayları gör"}
           </button>
         </div>
       </div>
 
       {/* Açılır Kriterler, Kanıtlar ve Onay Alanı */}
       {expanded && (
-        <div className="space-y-4 border-t border-slate-100 bg-slate-50/70 p-4">
+        <div className="space-y-4 border-t border-stone-200 bg-paper p-4">
           {isFailed && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs leading-relaxed text-rose-800 sm:text-sm">
-              <div className="font-bold text-rose-900">
+            <div className="rounded-md border border-rose-200 bg-rose-50 p-3.5 text-sm leading-relaxed text-rose-800">
+              <div className="font-semibold text-rose-900">
                 Değerlendirme hatası
               </div>
-              <p className="mt-1">
-                Grader Agent bu teslimi işlerken bir hata ile karşılaştı. Adım adım hata kaydını yukarıdaki{" "}
+              <p className="mt-1 text-xs sm:text-sm">
+                Grader bu teslimi işlerken bir hata ile karşılaştı. Adım adım hata kaydını yukarıdaki{" "}
                 <strong>Canlı Agent İzleri</strong> panelinden inceleyebilir veya <strong>Tekrar dene</strong> butonuyla değerlendirmeyi yeniden başlatabilirsiniz.
               </p>
             </div>
           )}
 
           {submission.graderSummary && (
-            <p className="rounded-xl bg-white p-3 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200 sm:text-sm">
-              <span className="font-bold text-slate-900">Grader Özeti: </span>
+            <p className="border-l-2 border-grader/30 pl-3 text-sm leading-relaxed text-stone-700">
+              <span className="font-semibold text-stone-900">Grader özeti. </span>
               {submission.graderSummary}
             </p>
           )}
 
           {submission.breakdown && submission.breakdown.length > 0 && (
-            <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                Kriter Bazlı Puanlama &amp; Kanıtlar
+            <div>
+              <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                Kriter bazlı puanlama &amp; kanıtlar
               </h4>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {submission.breakdown.map((item) => (
                   <div
                     key={item.criterion}
-                    className="rounded-xl border border-slate-200 bg-white p-3"
+                    className="rounded-md border border-stone-200 bg-surface p-3"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-900 sm:text-sm">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold text-stone-900">
                         {item.criterion}
                       </span>
-                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">
-                        {item.score} / {item.max}
+                      <span className="shrink-0 font-mono text-xs font-semibold text-ink">
+                        {item.score}/{item.max}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs text-slate-600">
+                    <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
                       {item.justification}
                     </p>
                     {item.evidence.length > 0 && (
-                      <ul className="mt-2 space-y-1 border-t border-slate-100 pt-2">
+                      <ul className="mt-2 space-y-1 border-t border-stone-200 pt-2">
                         {item.evidence.map((ev, idx) => (
-                          <li key={idx} className="text-xs text-slate-600">
+                          <li key={idx} className="text-xs text-stone-600">
                             {ev.file && (
-                              <code className="mr-1 rounded bg-slate-100 px-1 py-0.5 font-mono text-indigo-700">
+                              <code className="mr-1 rounded bg-stone-100 px-1 py-0.5 font-mono text-ink">
                                 {ev.file}
                                 {ev.lineStart ? `:${ev.lineStart}` : ""}
                                 {ev.lineEnd && ev.lineEnd !== ev.lineStart
@@ -272,7 +268,7 @@ export function ScoreReviewRow({
                               </code>
                             )}
                             {ev.test && (
-                              <code className="mr-1 rounded bg-amber-50 px-1 py-0.5 font-mono text-amber-800">
+                              <code className="mr-1 rounded bg-stone-100 px-1 py-0.5 font-mono text-analyzer">
                                 {ev.test}
                               </code>
                             )}
@@ -290,10 +286,10 @@ export function ScoreReviewRow({
           <div className="grid gap-3 lg:grid-cols-2">
             {submission.code && (
               <div>
-                <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Öğrenci Kodu
+                <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                  Öğrenci kodu
                 </h4>
-                <pre className="max-h-56 overflow-auto rounded-xl bg-slate-900 p-3 font-mono text-xs text-slate-100">
+                <pre className="max-h-56 overflow-auto rounded-md border border-term-line bg-term p-3 font-mono text-xs leading-relaxed text-stone-200">
                   {submission.code}
                 </pre>
               </div>
@@ -301,23 +297,21 @@ export function ScoreReviewRow({
 
             {submission.testResult && (
               <div>
-                <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Test Çıktısı ({submission.testResult.passed}/
-                  {submission.testResult.total})
+                <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                  Test çıktısı · {submission.testResult.passed}/
+                  {submission.testResult.total}
                 </h4>
                 {submission.testResult.failed.length > 0 ? (
-                  <ul className="space-y-1.5 rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-xs">
+                  <ul className="space-y-1.5 rounded-md border border-rose-200 bg-rose-50/70 p-3 font-mono text-xs">
                     {submission.testResult.failed.map((f) => (
                       <li key={f.name}>
-                        <code className="font-mono font-bold text-rose-800">
-                          {f.name}:
-                        </code>{" "}
+                        <span className="font-semibold text-rose-800">{f.name}:</span>{" "}
                         <span className="text-rose-900">{f.message}</span>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                  <div className="rounded-md border border-coach/30 bg-coach/10 p-3 text-xs font-medium text-coach">
                     Tüm gizli testler başarıyla geçti.
                   </div>
                 )}
@@ -326,11 +320,11 @@ export function ScoreReviewRow({
           </div>
 
           {canApprove && (
-            <div className="rounded-xl border border-indigo-200 bg-white p-3.5">
-              <div className="grid gap-3 sm:grid-cols-[120px_1fr_auto] sm:items-end">
+            <div className="rounded-md border border-ink/25 bg-surface p-3.5">
+              <div className="grid gap-3 sm:grid-cols-[110px_1fr_auto] sm:items-end">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Final Puan
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">
+                    Final puan
                   </label>
                   <input
                     type="number"
@@ -338,20 +332,20 @@ export function ScoreReviewRow({
                     max={100}
                     value={scoreInput}
                     onChange={(e) => setScoreInput(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    className="w-full rounded-md border border-stone-300 bg-paper px-3 py-2 font-mono text-sm font-semibold outline-none focus:border-ink focus:ring-2 focus:ring-ink/15"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Hoca Notu{" "}
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">
+                    Hoca notu{" "}
                     {isScoreModified ? (
                       <span className="text-rose-600">
-                        (Puan değiştiği için zorunlu)
+                        (puan değiştiği için zorunlu)
                       </span>
                     ) : (
-                      <span className="font-normal text-slate-400">
-                        (İsteğe bağlı)
+                      <span className="font-normal text-stone-400">
+                        (isteğe bağlı)
                       </span>
                     )}
                   </label>
@@ -360,7 +354,7 @@ export function ScoreReviewRow({
                     value={teacherNote}
                     onChange={(e) => setTeacherNote(e.target.value)}
                     placeholder="Örn: Base case yaklaşımı doğru, küçük bir puan düzeltmesi yapıldı."
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    className="w-full rounded-md border border-stone-300 bg-paper px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/15"
                   />
                 </div>
 
@@ -368,14 +362,14 @@ export function ScoreReviewRow({
                   type="button"
                   disabled={approving}
                   onClick={handleApprove}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-ink-hover disabled:opacity-60"
                 >
                   {approving && (
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                   )}
                   {submission.approvalStatus === "approved"
-                    ? "Güncelle ve Koçu Yenile"
-                    : "Onayla ve Koçu Tetikle"}
+                    ? "Güncelle ve koçu yenile"
+                    : "Onayla ve koçu tetikle"}
                 </button>
               </div>
 
