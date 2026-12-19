@@ -128,7 +128,7 @@ export function CoachPanel({ feedback }: CoachPanelProps) {
                   className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
                 >
                   <span
-                    className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-bold ${meta.badge}`}
+                    className={`inline-block rounded-md px-2 py-0.5 text-xs font-bold ${meta.badge}`}
                   >
                     {meta.title}
                   </span>
@@ -187,7 +187,7 @@ export function CoachPanel({ feedback }: CoachPanelProps) {
 
           {feedback.practiceTask.starterCode && (
             <div className="mt-3">
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Başlangıç Kodu
               </div>
               <pre className="overflow-x-auto rounded-xl bg-slate-900 p-3.5 font-mono text-xs leading-relaxed text-slate-100">

@@ -107,7 +107,7 @@ export function TracePanel({ traces, isLive, onClear }: TracePanelProps) {
         </div>
       </div>
 
-      <div ref={scrollRef} className="max-h-80 overflow-y-auto p-3 sm:p-4">
+      <div ref={scrollRef} className="max-h-80 overflow-y-auto p-3 sm:p-4 lg:max-h-[32rem]">
         {traces.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-xs text-slate-500 sm:text-sm">
             Yeni bir teslim gönderdiğinde veya bir notu onayladığında{" "}
@@ -148,17 +148,17 @@ export function TracePanel({ traces, isLive, onClear }: TracePanelProps) {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${meta.badge}`}
+                            className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${meta.badge}`}
                           >
                             {meta.label}
                           </span>
                           {t.toolName && (
-                            <code className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[11px] text-slate-800">
+                            <code className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-xs text-slate-800">
                               {t.toolName}
                             </code>
                           )}
                           {t.status === "error" && (
-                            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-700">
                               Hata
                             </span>
                           )}
@@ -169,7 +169,7 @@ export function TracePanel({ traces, isLive, onClear }: TracePanelProps) {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2 text-[11px] text-slate-400">
+                    <div className="flex shrink-0 items-center gap-2 text-xs text-slate-400">
                       <span>{formatTime(t.createdAt)}</span>
                       {hasDetails && (
                         <span className="rounded bg-white px-1.5 py-0.5 font-medium text-slate-500 ring-1 ring-slate-200">
@@ -186,7 +186,7 @@ export function TracePanel({ traces, isLive, onClear }: TracePanelProps) {
                           <div className="mb-1 font-semibold text-slate-500">
                             Input
                           </div>
-                          <pre className="max-h-40 overflow-auto rounded-lg bg-slate-900 p-2.5 font-mono text-[11px] text-slate-100">
+                          <pre className="max-h-40 overflow-auto rounded-lg bg-slate-900 p-2.5 font-mono text-xs text-slate-100">
                             {JSON.stringify(t.input, null, 2)}
                           </pre>
                         </div>
@@ -196,7 +196,7 @@ export function TracePanel({ traces, isLive, onClear }: TracePanelProps) {
                           <div className="mb-1 font-semibold text-slate-500">
                             Output
                           </div>
-                          <pre className="max-h-40 overflow-auto rounded-lg bg-slate-900 p-2.5 font-mono text-[11px] text-emerald-200">
+                          <pre className="max-h-40 overflow-auto rounded-lg bg-slate-900 p-2.5 font-mono text-xs text-emerald-200">
                             {JSON.stringify(t.output, null, 2)}
                           </pre>
                         </div>

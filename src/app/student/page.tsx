@@ -235,7 +235,7 @@ function StudentPanelContent() {
           <div className="flex items-center gap-2">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
             <span className="text-xs font-bold text-indigo-900">
-              Grader Agent çalışıyor...
+              Kodun değerlendiriliyor…
             </span>
           </div>
           <h2 className="mt-3 text-xl font-bold text-slate-900">
@@ -270,7 +270,7 @@ function StudentPanelContent() {
                   <div className="mt-0.5 text-2xl font-extrabold text-slate-900">
                     {submission.testResult.passed} / {submission.testResult.total}
                   </div>
-                  <div className="text-[11px] text-slate-500">test geçti</div>
+                  <div className="text-xs text-slate-500">test geçti</div>
                 </div>
               )}
             </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { ApproveBody, Submission } from "@/lib/types";
+import { tagLabel } from "@/lib/labels";
 
 interface ScoreReviewRowProps {
   submission: Submission;
@@ -15,7 +16,7 @@ interface ScoreReviewRowProps {
 const STATUS_BADGE: Record<Submission["status"], { label: string; cls: string }> = {
   queued: { label: "Sırada", cls: "bg-slate-100 text-slate-600" },
   grading: { label: "Değerlendiriliyor", cls: "bg-indigo-100 text-indigo-700" },
-  graded: { label: "Puanlandı", cls: "bg-sky-100 text-sky-700" },
+  graded: { label: "Puanlandı", cls: "bg-indigo-50 text-indigo-700" },
   failed: { label: "Başarısız", cls: "bg-rose-100 text-rose-700" },
 };
 
@@ -112,7 +113,7 @@ export function ScoreReviewRow({
             </h3>
 
             <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusInfo.cls}`}
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusInfo.cls}`}
             >
               {isRunning && "⏳ "}
               {isFailed && "⚠️ "}
@@ -122,11 +123,11 @@ export function ScoreReviewRow({
             {!isFailed &&
               !isRunning &&
               (submission.approvalStatus === "approved" ? (
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
                   ✓ Onaylandı ({submission.finalScore}/100)
                 </span>
               ) : (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                   Onay Bekliyor
                 </span>
               ))}
@@ -168,12 +169,13 @@ export function ScoreReviewRow({
             )}
 
             {submission.errorTags.map((tag) => (
-              <code
+              <span
                 key={tag}
-                className="rounded-md bg-rose-50 px-1.5 py-0.5 font-mono text-[11px] text-rose-700 ring-1 ring-rose-200"
+                className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200"
+                title={tag}
               >
-                {tag}
-              </code>
+                {tagLabel(tag)}
+              </span>
             ))}
           </div>
         </div>
@@ -259,7 +261,7 @@ export function ScoreReviewRow({
                     {item.evidence.length > 0 && (
                       <ul className="mt-2 space-y-1 border-t border-slate-100 pt-2">
                         {item.evidence.map((ev, idx) => (
-                          <li key={idx} className="text-[11px] text-slate-600">
+                          <li key={idx} className="text-xs text-slate-600">
                             {ev.file && (
                               <code className="mr-1 rounded bg-slate-100 px-1 py-0.5 font-mono text-indigo-700">
                                 {ev.file}

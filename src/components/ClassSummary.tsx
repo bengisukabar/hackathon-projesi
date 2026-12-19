@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ClassAnalysis } from "@/lib/types";
+import { tagLabel } from "@/lib/labels";
 
 interface ClassSummaryProps {
   analysis: ClassAnalysis | null;
@@ -41,7 +42,7 @@ export function ClassSummary({ analysis, onReanalyze }: ClassSummaryProps) {
           {analysis && (
             <div className="flex items-center gap-2 text-xs">
               <div className="rounded-xl bg-slate-100 px-3 py-1.5 text-center">
-                <div className="text-[10px] font-semibold text-slate-500">
+                <div className="text-xs font-semibold text-slate-500">
                   Teslim
                 </div>
                 <div className="font-bold text-slate-900">
@@ -49,7 +50,7 @@ export function ClassSummary({ analysis, onReanalyze }: ClassSummaryProps) {
                 </div>
               </div>
               <div className="rounded-xl bg-indigo-50 px-3 py-1.5 text-center">
-                <div className="text-[10px] font-semibold text-indigo-600">
+                <div className="text-xs font-semibold text-indigo-600">
                   Ortalama
                 </div>
                 <div className="font-bold text-indigo-900">
@@ -100,9 +101,12 @@ export function ClassSummary({ analysis, onReanalyze }: ClassSummaryProps) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <code className="rounded bg-rose-50 px-2 py-0.5 font-mono text-xs font-bold text-rose-700 ring-1 ring-rose-200">
-                        {cluster.tag}
-                      </code>
+                      <span
+                        className="rounded bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200"
+                        title={cluster.tag}
+                      >
+                        {tagLabel(cluster.tag)}
+                      </span>
                       <span className="text-xs font-bold text-slate-900">
                         {cluster.label}
                       </span>
