@@ -18,6 +18,8 @@ import { NextLessonCard } from "@/components/NextLessonCard";
 import { FlagsPanel } from "@/components/FlagsPanel";
 import { ScoreReviewRow } from "@/components/ScoreReviewRow";
 
+type ApprovalFilter = "all" | "pending" | "approved";
+
 export default function TeacherPage() {
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -25,6 +27,7 @@ export default function TeacherPage() {
   const [traces, setTraces] = useState<TraceEvent[]>([]);
   const [isStreamLive, setIsStreamLive] = useState(false);
   const [activeFlag, setActiveFlag] = useState<ConsistencyFlag | null>(null);
+  const [filter, setFilter] = useState<ApprovalFilter>("all");
   const [showRubric, setShowRubric] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -115,6 +118,13 @@ export default function TeacherPage() {
     }
   }
 
+  function handleSelectFlag(flag: ConsistencyFlag | null) {
+    setActiveFlag(flag);
+    if (flag) {
+      setFilter("all");
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">
@@ -130,6 +140,14 @@ export default function TeacherPage() {
       </div>
     );
   }
+
+  const pendingCount = submissions.filter((s) => s.approvalStatus === "pending").length;
+  const approvedCount = submissions.filter((s) => s.approvalStatus === "approved").length;
+  const filteredSubmissions = submissions.filter((s) => {
+    if (filter === "pending") return s.approvalStatus === "pending";
+    if (filter === "approved") return s.approvalStatus === "approved";
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -209,7 +227,7 @@ export default function TeacherPage() {
         <FlagsPanel
           flags={analysis.flags}
           activeFlagId={activeFlag?.id ?? null}
-          onSelectFlag={setActiveFlag}
+          onSelectFlag={handleSelectFlag}
           onResolveFlag={handleResolveFlag}
         />
       )}
@@ -222,27 +240,76 @@ export default function TeacherPage() {
 
       {/* Öğrenci Teslimleri Listesi */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-            Öğrenci Teslimleri ({submissions.length})
-          </h2>
-          {activeFlag && (
-            <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800">
-              Vurgulanan: {activeFlag.studentNames.join(" & ")}
-            </span>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+              Öğrenci Teslimleri ({filteredSubmissions.length})
+            </h2>
+            {activeFlag && (
+              <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800">
+                Vurgulanan: {activeFlag.studentNames.join(" & ")}
+              </span>
+            )}
+          </div>
+
+          {/* Onay Durumu Filtresi */}
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-200/70 p-1 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setFilter("all")}
+              className={`rounded-lg px-3 py-1.5 transition ${
+                filter === "all"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Tümü ({submissions.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter("pending")}
+              className={`rounded-lg px-3 py-1.5 transition ${
+                filter === "pending"
+                  ? "bg-white text-amber-800 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Onay Bekleyenler ({pendingCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter("approved")}
+              className={`rounded-lg px-3 py-1.5 transition ${
+                filter === "approved"
+                  ? "bg-white text-emerald-800 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Onaylananlar ({approvedCount})
+            </button>
+          </div>
         </div>
 
-        <div className="space-y-3">
-          {submissions.map((sub) => (
-            <ScoreReviewRow
-              key={sub.id}
-              submission={sub}
-              highlighted={activeFlag?.submissionIds.includes(sub.id) ?? false}
-              onApprove={handleApprove}
-            />
-          ))}
-        </div>
+        {filteredSubmissions.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+            {filter === "pending"
+              ? "Onay bekleyen teslim kalmadı."
+              : filter === "approved"
+                ? "Henüz onaylanmış teslim yok."
+                : "Henüz teslim bulunmuyor."}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredSubmissions.map((sub) => (
+              <ScoreReviewRow
+                key={sub.id}
+                submission={sub}
+                highlighted={activeFlag?.submissionIds.includes(sub.id) ?? false}
+                onApprove={handleApprove}
+              />
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

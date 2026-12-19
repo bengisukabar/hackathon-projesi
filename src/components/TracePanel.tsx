@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AgentName, TraceEvent } from "@/lib/types";
 
 interface TracePanelProps {
@@ -55,6 +55,13 @@ function formatTime(iso: string) {
 
 export function TracePanel({ traces, isLive, onClear }: TracePanelProps) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [traces.length]);
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -100,7 +107,7 @@ export function TracePanel({ traces, isLive, onClear }: TracePanelProps) {
         </div>
       </div>
 
-      <div className="max-h-80 overflow-y-auto p-3 sm:p-4">
+      <div ref={scrollRef} className="max-h-80 overflow-y-auto p-3 sm:p-4">
         {traces.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-xs text-slate-500 sm:text-sm">
             Yeni bir teslim gönderdiğinde veya bir notu onayladığında{" "}
@@ -125,9 +132,7 @@ export function TracePanel({ traces, isLive, onClear }: TracePanelProps) {
                   <button
                     type="button"
                     disabled={!hasDetails}
-                    onClick={() =>
-                      setExpandedId(isOpen ? null : t.id)
-                    }
+                    onClick={() => setExpandedId(isOpen ? null : t.id)}
                     className={`flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left ${
                       hasDetails ? "cursor-pointer" : "cursor-default"
                     }`}
