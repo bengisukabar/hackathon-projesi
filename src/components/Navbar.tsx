@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { SessionUser } from "@/lib/types";
@@ -19,10 +19,8 @@ const STUDENT_LINKS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [resolved, setResolved] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
 
   // Oturum durumunu getir (rota değişince tazele; login/register sonrası güncellensin).
   useEffect(() => {
@@ -44,15 +42,13 @@ export function Navbar() {
   }, [pathname]);
 
   async function handleLogout() {
-    setLoggingOut(true);
     try {
       await api.logout();
     } catch {
       /* yine de login'e gönder */
     }
-    setUser(null);
-    router.replace("/login");
-    router.refresh();
+    // Hard navigation: middleware çalışsın, client cache ve Navbar state tamamen sıfırlansın.
+    window.location.href = "/login";
   }
 
   const authPage = pathname === "/login" || pathname === "/register";
@@ -99,8 +95,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={handleLogout}
-              disabled={loggingOut}
-              className="whitespace-nowrap rounded-md border border-stone-300 px-3 py-1 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="whitespace-nowrap rounded-md border border-stone-300 px-3 py-1 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100"
             >
               Çıkış
             </button>
