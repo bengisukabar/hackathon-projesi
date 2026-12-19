@@ -1,42 +1,26 @@
 # Ders Asistanı
 
-Programlama ödevlerini **üç agent** ile değerlendiren bir eğitim asistanı (GDG Agentic Hackathon — tema: Eğitim).
+GDG on Campus Yaşar Hackathon (Eğitim teması) kapsamında geliştirilen multi-agent ödev değerlendirme ve koçluk uygulaması.
 
-- **Grader** her teslimi gizli testlerle çalıştırıp rubric kriterlerine göre kanıtlı puanlar.
-- **Analyzer** tüm sınıfı okuyup Grader'ı **tutarlılık** açısından denetler ve hocaya "Sonraki Dersin İlk 10 Dakikası" kartını çıkarır.
-- **Coach** yalnızca hoca onayından sonra, hocanın final notunu baz alarak öğrenciye **Socratic** (çözümü vermeyen) kişisel koçluk yapar.
+## Canlı Erişim
+- Uygulama URL: http://group1.gdgoncampusyu.com
 
-Projeyi sohbet botundan ayıran üç mekanizma: **(1)** agent'ın agent'ı denetlemesi (tutarlılık flag'i), **(2)** human-in-the-loop (AI notu öğrenciye kendisi göndermez; hoca onaylar/düzeltir), **(3)** hocaya somut "İlk 10 Dakika" ders planı.
-
----
+## Demo / Test Hesapları
+- Hoca: hoca / hoca123 (tüm öğrencileri görür, /teacher paneline erişir, onay verir)
+- Öğrenci: can / ogrenci123 (yalnızca kendi notlarını/teslimlerini görür, /teacher erişimi engellenir)
 
 ## Mimari Akış
+UI (Next.js 14 App Router) -> Agent Katmanı (Grader / Analyzer / Coach) -> Tools & DB (Docker Sandbox, SQLite, Anthropic SDK)
 
-```mermaid
-flowchart TD
-  UI["Next.js UI<br/>Hoca &amp; Öğrenci Paneli"] -->|"src/lib/api.ts"| API["API Route Handlers<br/>src/app/api/*"]
-  API --> PIPE["Pipeline<br/>src/agents/pipeline.ts"]
+## Öne Çıkan Bileşenler
+- Grader Agent: Teslim edilen kodu VM üzerindeki izole Docker sandbox içinde test eder ve kanıt üretir.
+- Analyzer Agent: Sınıf geneli özetleri ve tekrarlanan hata kümelerini çıkarır.
+- Coach Agent: Hoca onayından sonra öğrenciye kişiselleştirilmiş geri bildirim sağlar.
+- Rol Bazlı Erişim: auth branch'i ile oturum/rol ayrımı ve 401 / 403 kontrolleri.
 
-  PIPE -->|"submission → kuyruk"| GR["Grader<br/>grader.ts"]
-  PIPE -->|"grader sonrası (debounce 5s)"| AN["Analyzer<br/>analyzer.ts"]
-  PIPE -->|"approve sonrası"| CO["Coach<br/>coach.ts"]
-
-  GR --> RUN["Ortak agent loop<br/>runner.ts"]
-  AN --> RUN
-  CO --> RUN
-  RUN -->|"tool-calling (2 yeniden deneme, backoff)"| LLM["Anthropic Claude<br/>llm.ts"]
-
-  GR -->|"fetch_code / run_tests"| GIT["Güvenli git clone<br/>git.ts"]
-  GR --> DOCKER["Docker sandbox<br/>sandbox.ts (ağ kapalı)"]
-
-  API --> DB[("SQLite<br/>data/app.db")]
-  RUN -->|"agent_traces"| DB
-  API -->|"SSE: /api/traces/stream"| UI
-```
-
-**Akış özeti:** UI veriye yalnızca `src/lib/api.ts` üzerinden erişir → API route'ları isteği doğrular, DB'ye yazar ve Pipeline'ı tetikler → Pipeline agent'ları `runner.ts` döngüsünde çalıştırır → her agent tool'ları çağırır (sandbox, git, DB) → her adım `agent_traces`'e yazılır ve `/api/traces/stream` (SSE) ile UI'da canlı akar.
-
----
+## Teknoloji Yığını & Açık Kaynak Beyanı
+- Next.js 14 (App Router), TypeScript, Tailwind CSS, SQLite (better-sqlite3), Anthropic SDK (claude-haiku-5-5).
+- Geliştirme sürecinde Claude Code ve açık kaynak kütüphaneler kullanılmıştır.
 
 ## Üç Agent ve Tool'ları
 
@@ -203,3 +187,7 @@ LLM sağlayıcısı: **Anthropic Claude** (resmi `@anthropic-ai/sdk`, Messages A
 ## Ekran Görüntüleri
 
 <!-- TODO -->
+
+## Güvenlik ve Kurallar
+- API anahtarları, token'lar ve sunucu bilgileri .env içinde tutulur; repoya commit edilmez.
+- Repo teslim anında public olmalıdır.
