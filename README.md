@@ -99,15 +99,24 @@ Sözleşmenin tek doğru kaynağı `src/lib/types.ts`'tir. UI veriye yalnızca `
 
 ## Güvenlik Önlemleri
 
+### Uygulama önlemleri
 - **Sandbox (Docker):** `--network none --memory 256m --cpus 1 --pids-limit 64 --read-only --tmpfs /work --tmpfs /tmp`, root olmayan kullanıcı, 25–30 sn timeout. Öğrenci kodu salt-okunur mount edilir.
 - **git clone:** Yalnızca `https://github.com/` whitelist'i; `..`, boşluk ve kimlik bilgisi (`@`) reddedilir; `--depth 1`, 20 sn timeout, 5MB boyut sınırı, `GIT_TERMINAL_PROMPT=0`.
 - **Girdi doğrulama (`POST /api/submissions`):** `studentName` ≤ 60 karakter, `code` ≤ 50KB, `repoUrl` **veya** `code`'dan tam olarak biri; tüm hatalar Türkçe `{ error }`.
 - **Rate limit:** IP başına dakikada 10 teslim (in-memory, kayan pencere).
 - **Path traversal koruması:** `read_file` ve kanıt doğrulaması çalışma klasörüne hapsedilmiştir.
 - **SQL:** Tüm sorgular parametreli (better-sqlite3 prepared statements).
-- **Sırlar:** `.env` ve `data/` commit edilmez; LLM anahtarı hiçbir yanıtta (health dahil) döndürülmez.
 - **LLM dayanıklılığı:** 429/5xx/ağ hatalarında üstel geri çekilmeyle 3 deneme; kalıcı hatada trace'e anlaşılır Türkçe mesaj.
-- **Giriş ekranı yok:** Bu bilinçli bir demo kararıdır. Üretimde hoca hesabı ve öğrenci başına token eklenir.
+
+### Sunucu önlemleri
+- **UFW firewall:** Yalnızca 22 (SSH) ve 80 (HTTP) portları açık; diğer tüm gelen trafik kapalı (`deploy/setup-vm.sh`).
+- **fail2ban:** SSH brute-force denemelerine karşı otomatik IP engelleme.
+- **SQLite dosyası repo dışında:** `data/app.db` versiyonlanmaz; `.gitignore` içinde `data/` ve `*.db` hariç tutulur.
+- **Sırlar yalnızca `.env`'de:** `.env` commit edilmez; LLM anahtarı hiçbir yanıtta (`/api/health` dahil) döndürülmez. Git geçmişi tarandı — sızıntı yok.
+
+### Bilinçli tasarım kararları
+- **Giriş ekranı yok:** Jürinin ön incelemede vakit kaybetmemesi için bilinçli bir demo kararıdır. Üretimde hoca hesabı (kimlik doğrulama) ve öğrenci başına token planlanmıştır.
+- **HTTP ile yayın:** Hackathon rehberinde HTTP yeterli belirtildiği için TLS kurulmadı. Üretimde nginx üzerinde HTTPS (Let's Encrypt) eklenir.
 
 ---
 
